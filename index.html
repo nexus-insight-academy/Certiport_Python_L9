@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus · Certiport Python · Troubleshooting &amp; Error Handling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#1927A1; --gold:#FABC1D; --red:#E4003D; --teal:#1BA4B0; --navy:#22235C;
+    --ink:#2a2d52; --paper:#fbfaff; --card:#ffffff; --soft:#eef1ff; --line:#e6e3f3;
+    --code:#1e1e2e; --code-ink:#e6e6f0; --green:#1f9d63;
+    --shadow:0 18px 40px -18px rgba(34,35,92,.35);
+    --shadow-sm:0 8px 22px -12px rgba(34,35,92,.30);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Nunito',sans-serif;color:var(--ink);
+    background:
+      radial-gradient(820px 520px at 12% -8%, rgba(250,188,29,.16), transparent 60%),
+      radial-gradient(720px 540px at 100% 0%, rgba(27,164,176,.16), transparent 58%),
+      radial-gradient(700px 600px at 80% 110%, rgba(228,0,61,.10), transparent 60%),
+      var(--paper);
+    min-height:100%;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  .blob{position:fixed;border-radius:50%;filter:blur(8px);opacity:.10;z-index:0;pointer-events:none}
+  .b1{width:180px;height:180px;background:var(--gold);top:18%;left:-40px;animation:float 11s ease-in-out infinite}
+  .b2{width:140px;height:140px;background:var(--teal);bottom:8%;left:6%;animation:float 9s ease-in-out infinite reverse}
+  .b3{width:160px;height:160px;background:var(--red);top:24%;right:-30px;animation:float 13s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+
+  .wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:24px 18px 90px}
+
+  header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;letter-spacing:.5px;line-height:1}
+  .logo .n{color:var(--blue)} .logo .e{color:var(--gold)} .logo .x{color:var(--teal)} .logo .u{color:var(--red)} .logo .s{color:var(--blue)}
+  .logo small{display:block;font-family:'Nunito';font-weight:800;font-size:11px;letter-spacing:2px;color:var(--navy);text-transform:uppercase}
+  .pill{background:var(--navy);color:#fff;font-family:'Fredoka';font-weight:600;font-size:13px;padding:7px 14px;border-radius:999px}
+
+  .ribbon{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+  .tag{font-family:'Fredoka';font-weight:500;font-size:12px;color:#fff;padding:5px 12px;border-radius:8px;letter-spacing:.4px}
+  .tag:nth-child(1){background:var(--blue)} .tag:nth-child(2){background:var(--gold);color:var(--navy)}
+  .tag:nth-child(3){background:var(--teal)} .tag:nth-child(4){background:var(--red)} .tag:nth-child(5){background:var(--navy)}
+
+  h1.title{font-family:'Fredoka';font-weight:700;font-size:30px;color:var(--navy);margin-bottom:4px}
+  .sub{color:#6b6e94;font-weight:600;margin-bottom:18px}
+
+  /* level + topic chips */
+  .controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:22px}
+  .ctl-label{font-family:'Fredoka';font-weight:600;color:var(--navy);font-size:14px;margin-right:2px}
+  .chips{display:inline-flex;gap:8px;flex-wrap:wrap}
+  .chip{cursor:pointer;border:2px solid var(--line);background:#fff;color:var(--ink);font-family:'Fredoka';font-weight:600;font-size:13px;padding:7px 14px;border-radius:999px;transition:.15s}
+  .chip:hover{border-color:var(--teal)}
+  .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .chip.lv1.on{background:var(--teal);border-color:var(--teal)}
+  .chip.lv2.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+  .chip.lv3.on{background:var(--red);border-color:var(--red)}
+
+  /* home mode cards */
+  .modes{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  @media(max-width:680px){.modes{grid-template-columns:1fr}}
+  .mode{cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow-sm);transition:.18s;position:relative;overflow:hidden}
+  .mode:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--teal)}
+  .mode .ic{font-size:34px;margin-bottom:10px}
+  .mode h3{font-family:'Fredoka';font-weight:700;font-size:20px;color:var(--navy);margin-bottom:6px}
+  .mode p{color:#6b6e94;font-weight:600;font-size:14px}
+  .mode .bar{position:absolute;left:0;top:0;bottom:0;width:6px}
+  .m1 .bar{background:var(--blue)} .m2 .bar{background:var(--teal)} .m3 .bar{background:var(--gold)} .m4 .bar{background:var(--red)}
+
+  /* generic panel */
+  .panel{display:none;animation:fade .25s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .back{cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--line);color:var(--navy);font-family:'Fredoka';font-weight:600;padding:8px 16px;border-radius:999px;margin-bottom:18px}
+  .back:hover{border-color:var(--red)}
+  .panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .panel-head h2{font-family:'Fredoka';font-weight:700;font-size:24px;color:var(--navy)}
+
+  code,.mono{font-family:'Consolas','Menlo','Courier New',monospace}
+  .codeblock{background:var(--code);color:var(--code-ink);border-radius:12px;padding:14px 16px;font-family:'Consolas','Menlo',monospace;font-size:14.5px;line-height:1.55;white-space:pre-wrap;overflow-x:auto}
+  .codeblock .cm{color:#8b8fb5}
+  .inline{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:'Consolas',monospace;font-size:.92em;color:var(--blue);font-weight:700}
+
+  /* ---------- FLASHCARDS ---------- */
+  .fc-stage{display:flex;flex-direction:column;align-items:center;gap:16px}
+  .flash{width:min(560px,100%);height:340px;perspective:1400px;cursor:pointer}
+  .flash-in{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
+  .flash.flip .flash-in{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px;text-align:center}
+  .front{background:#fff;border:2px solid var(--line)}
+  .back-face{background:linear-gradient(160deg,var(--blue),var(--navy));color:#fff;transform:rotateY(180deg)}
+  .face .lvtag{position:absolute;top:14px;right:16px;font-family:'Fredoka';font-weight:600;font-size:11px;padding:3px 10px;border-radius:999px}
+  .lvtag.l1{background:var(--teal);color:#fff} .lvtag.l2{background:var(--gold);color:var(--navy)} .lvtag.l3{background:var(--red);color:#fff}
+  .face .term{font-family:'Fredoka';font-weight:700;font-size:29px;color:var(--navy);line-height:1.12}
+  .face .hint{margin-top:10px;color:#8a8db0;font-weight:600;font-size:13px}
+  .back-face .def{font-size:17px;font-weight:700;line-height:1.4}
+  .back-face .ex{margin-top:12px;background:rgba(255,255,255,.14);border-radius:10px;padding:9px 12px;font-family:'Consolas',monospace;font-size:13px;line-height:1.55;white-space:pre-wrap;text-align:left;max-height:160px;overflow:auto;width:100%}
+  .fc-controls{display:flex;align-items:center;gap:10px}
+  .rbtn{cursor:pointer;border:none;background:var(--blue);color:#fff;font-family:'Fredoka';font-weight:600;font-size:15px;padding:10px 18px;border-radius:12px;transition:.15s}
+  .rbtn:hover{filter:brightness(1.08)} .rbtn.ghost{background:#fff;color:var(--navy);border:2px solid var(--line)}
+  .rbtn.gold{background:var(--gold);color:var(--navy)} .rbtn.teal{background:var(--teal)} .rbtn.red{background:var(--red)}
+  .counter{font-family:'Fredoka';font-weight:600;color:var(--navy)}
+  .speak{cursor:pointer;border:2px solid var(--teal);background:#fff;color:var(--teal);border-radius:50%;width:46px;height:46px;font-size:20px;display:grid;place-items:center}
+  .speak:hover{background:var(--teal);color:#fff}
+
+  /* ---------- QUIZ / MINI TEST ---------- */
+  .q-card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow-sm)}
+  .q-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-family:'Fredoka';font-weight:600;color:#8a8db0;font-size:13px}
+  .qtype{font-family:'Fredoka';font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#fff;padding:3px 10px;border-radius:999px;background:var(--teal)}
+  .qtype.code{background:var(--gold);color:var(--navy)} .qtype.match{background:var(--red)} .qtype.review{background:var(--navy)}
+  .q-text{font-family:'Fredoka';font-weight:600;font-size:19px;color:var(--navy);margin-bottom:14px;line-height:1.4}
+  .opts{display:grid;gap:10px}
+  .opt{cursor:pointer;border:2px solid var(--line);background:#fff;border-radius:12px;padding:13px 16px;font-weight:700;font-size:15.5px;transition:.13s;display:flex;align-items:center;gap:10px}
+  .opt:hover{border-color:var(--teal)}
+  .opt .k{width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--blue);display:grid;place-items:center;font-family:'Fredoka';font-weight:700;font-size:13px;flex:none}
+  .opt.correct{border-color:var(--green);background:#eafaf1} .opt.correct .k{background:var(--green);color:#fff}
+  .opt.wrong{border-color:var(--red);background:#fdecf0} .opt.wrong .k{background:var(--red);color:#fff}
+  .opt.mono-opt{font-family:'Consolas',monospace}
+  .ans-input{width:100%;font-family:'Consolas','Menlo',monospace;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:13px 16px;color:var(--blue);font-weight:700;outline:none;background:#fff}
+  .ans-input:focus{border-color:var(--teal)}
+  .ans-input.ok{border-color:var(--green);background:#eafaf1}
+  .ans-input.no{border-color:var(--red);background:#fdecf0}
+  .hintline{color:#8a8db0;font-weight:600;font-size:13px;margin:8px 2px 2px}
+  .qtype.fill{background:var(--teal)}
+  .q-foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px;flex-wrap:wrap}
+  .explain{margin-top:14px;background:var(--soft);border-left:4px solid var(--blue);border-radius:10px;padding:12px 14px;font-weight:600;font-size:14.5px;display:none}
+  .explain.show{display:block}
+  .progress{height:8px;background:var(--soft);border-radius:999px;overflow:hidden;margin-bottom:16px}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--blue));width:0;transition:width .3s}
+
+  /* match / merge */
+  .match-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.match-grid{grid-template-columns:1fr}}
+  .match-col h4{font-family:'Fredoka';font-weight:600;color:var(--navy);font-size:14px;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+  .mitem{cursor:pointer;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:700;transition:.13s}
+  .mitem:hover{border-color:var(--teal)}
+  .mitem.sel{border-color:var(--blue);background:var(--soft)}
+  .mitem.done{border-color:var(--green);background:#eafaf1;cursor:default;opacity:.85}
+  .mitem.term{font-family:'Consolas',monospace;color:var(--blue)}
+  .mtag{display:inline-block;font-family:'Fredoka';font-weight:700;font-size:11px;color:#fff;background:var(--green);border-radius:6px;padding:1px 7px;margin-right:8px}
+
+  /* result */
+  .result{text-align:center;padding:30px 18px}
+  .result .big{font-family:'Fredoka';font-weight:700;font-size:48px;color:var(--blue)}
+  .result .msg{font-family:'Fredoka';font-weight:600;font-size:20px;color:var(--navy);margin:8px 0 18px}
+
+  /* cheat sheet */
+  .cheat-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.cheat-grid{grid-template-columns:1fr}}
+  .sheet{background:#fff;border:2px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow-sm)}
+  .sheet h3{font-family:'Fredoka';font-weight:700;color:var(--navy);font-size:18px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .sheet h3 .dot{width:12px;height:12px;border-radius:50%}
+  .sheet .lead{color:#6b6e94;font-weight:600;font-size:13.5px;margin-bottom:14px}
+  .sheet h4{font-family:'Fredoka';font-weight:600;color:var(--blue);font-size:14px;margin:14px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+  table.ref{width:100%;border-collapse:collapse;font-size:14px}
+  table.ref td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.ref td:first-child{font-family:'Consolas',monospace;font-weight:700;color:var(--blue);white-space:nowrap;width:40%}
+  .note{background:var(--soft);border-radius:10px;padding:10px 12px;font-weight:600;font-size:13.5px;margin-top:12px}
+  .pemdas{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .pemdas span{font-family:'Fredoka';font-weight:600;font-size:12px;background:var(--navy);color:#fff;border-radius:8px;padding:5px 10px}
+  .print-btn{cursor:pointer;background:var(--gold);color:var(--navy);border:none;font-family:'Fredoka';font-weight:600;font-size:14px;padding:9px 18px;border-radius:12px}
+
+  .mode.m5{grid-column:1/-1;background:linear-gradient(120deg,#241f63,#1927A1 72%);border-color:#3a2f86}
+  .mode.m5:hover{border-color:var(--gold)}
+  .mode.m5 h3{color:#fff} .mode.m5 p{color:#d7d9ff} .mode.m5 .ic{filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))} .mode.m5 .bar{background:var(--gold)}
+
+  svg.pix{image-rendering:pixelated;shape-rendering:crispEdges;display:block;width:110px;height:auto}
+  @media(max-width:560px){svg.pix{width:84px}}
+  .arena{position:relative;border-radius:18px;overflow:hidden;box-shadow:var(--shadow-sm);padding:18px 16px 40px;min-height:230px;margin-bottom:16px;
+    background:
+      radial-gradient(2px 2px at 18% 26%, #fff, transparent),
+      radial-gradient(2px 2px at 72% 18%, #fff, transparent),
+      radial-gradient(1px 1px at 42% 64%, #bfe, transparent),
+      radial-gradient(2px 2px at 86% 54%, #fff, transparent),
+      radial-gradient(1px 1px at 56% 40%, #fff, transparent),
+      radial-gradient(1px 1px at 30% 52%, #fff, transparent),
+      radial-gradient(1px 1px at 64% 72%, #cdf, transparent),
+      linear-gradient(160deg,#1b1842,#2a2470 60%,#161634);}
+  .fighters{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;position:relative;z-index:2}
+  .fighter{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;min-width:0}
+  .vs{font-family:'Fredoka';font-weight:700;color:var(--gold);font-size:24px;align-self:center;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+  .hpwrap{width:100%;max-width:160px;text-align:center}
+  .name{font-family:'Fredoka';font-weight:600;color:#fff;font-size:13px;margin-bottom:5px;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap}
+  .hearts span{font-size:16px;margin:0 1px}
+  .hearts span.lost{filter:grayscale(1) opacity(.35)}
+  .hpbar{height:12px;background:rgba(255,255,255,.16);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.3)}
+  .hpbar > i{display:block;height:100%;background:linear-gradient(90deg,#E4003D,#ff6a86);width:100%;transition:width .35s}
+  .ground{position:absolute;left:0;right:0;bottom:0;height:24px;z-index:1;background:repeating-linear-gradient(90deg,#3a2f6a 0 10px,#2f2658 10px 20px);border-top:3px solid #4a3f86}
+  .sprite{transition:transform .14s ease;will-change:transform}
+  .sprite.lunge-r{transform:translateX(34px) scale(1.06)}
+  .sprite.lunge-l{transform:translateX(-34px) scale(1.06)}
+  @keyframes shakeHit{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+  .sprite.hit{animation:shakeHit .42s}
+  .sprite.hit svg{filter:brightness(2.4) saturate(.4)}
+  .advfx{position:absolute;inset:0;z-index:3;pointer-events:none}
+  .float{position:absolute;font-family:'Fredoka';font-weight:700;font-size:24px;animation:floatUp .9s ease forwards;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+  .float.dmg{color:var(--gold)} .float.heart{color:#ff6a86}
+  @keyframes floatUp{0%{opacity:0;transform:translateY(8px) scale(.7)}25%{opacity:1}100%{opacity:0;transform:translateY(-48px) scale(1.15)}}
+
+  .hidden{display:none!important}
+  @media print{
+    .blob,.back,.controls,.print-btn,header .pill,.ribbon,.lang-bar{display:none!important}
+    body{background:#fff} .sheet{break-inside:avoid;box-shadow:none}
+  }
+
+  /* ---------- WRITE THE CODE ---------- */
+  .mode.m6{grid-column:1/-1;background:linear-gradient(120deg,#0f5b63,#1BA4B0 78%);border-color:#1BA4B0}
+  .mode.m6:hover{border-color:var(--gold)}
+  .mode.m6 h3{color:#fff} .mode.m6 p{color:#e3fbfd} .mode.m6 .ic{filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))} .mode.m6 .bar{background:var(--gold)}
+  .code-area{width:100%;min-height:230px;font-family:'Consolas','Menlo','Courier New',monospace;font-size:14.5px;line-height:1.6;border:2px solid var(--line);border-radius:12px;padding:14px 16px;color:#1e1e2e;background:#fff;outline:none;resize:vertical;white-space:pre;overflow:auto;tab-size:4;-moz-tab-size:4}
+  .code-area:focus{border-color:var(--teal)}
+  .code-area.ok{border-color:var(--green);background:#f4fbf7}
+  .code-area.no{border-color:var(--red);background:#fdf3f6}
+  .code-area:disabled{opacity:1;color:#3a3d63}
+  .wr-prompt{background:var(--soft);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;font-weight:700;font-size:15px;margin-bottom:12px;color:var(--navy)}
+  .wr-flat{background:var(--code);color:var(--code-ink);border-radius:12px;padding:12px 14px;font-family:'Consolas','Menlo',monospace;font-size:14px;line-height:1.55;white-space:pre-wrap;margin-bottom:12px;border:1px dashed #4a3f86}
+  .sol-block{margin-top:14px;border:2px solid var(--line);border-radius:12px;overflow:hidden;display:none}
+  .sol-block.show{display:block}
+  .sol-block .sol-head{background:var(--navy);color:#fff;font-family:'Fredoka';font-weight:600;font-size:13px;padding:8px 14px;display:flex;align-items:center;gap:8px}
+  .sol-block pre{margin:0;background:var(--code);color:var(--code-ink);padding:14px 16px;font-family:'Consolas','Menlo',monospace;font-size:14px;line-height:1.6;white-space:pre;overflow-x:auto}
+  .qtype.olymp{background:var(--gold);color:var(--navy)} .qtype.indent{background:var(--blue)} .qtype.write{background:var(--teal)}
+  .wr-hint{color:#8a8db0;font-weight:600;font-size:13px;margin:8px 2px}
+
+
+/* ---------- CHEAT SHEET LANGUAGE LAYERS ---------- */
+.tr{display:none}
+body[data-cl="ru"] .tr.ru{display:block}
+body[data-cl="ro"] .tr.ro{display:block}
+.sheet .lead.tr{color:#8286ab;margin-top:-8px;font-weight:600}
+table.ref td .tr{display:none;margin-top:4px;font-weight:600;color:#8286ab;font-size:13px;font-family:'Nunito',sans-serif}
+body[data-cl="ru"] table.ref td .tr.ru{display:block}
+body[data-cl="ro"] table.ref td .tr.ro{display:block}
+.note.tr{margin-top:6px;background:#fff8e6}
+.sub-h{font-family:'Fredoka',sans-serif;font-weight:600;color:#8286ab;font-size:14px;margin:-2px 0 10px 20px}
+.lang-bar{display:flex;gap:8px;align-items:center;margin:0 0 18px}
+.lang-bar .lbl{font-family:'Fredoka',sans-serif;font-weight:600;color:var(--navy);font-size:14px;margin-right:4px}
+.lang-btn{cursor:pointer;border:2px solid var(--line);background:#fff;color:var(--navy);font-family:'Fredoka',sans-serif;font-weight:600;font-size:13.5px;padding:7px 14px;border-radius:12px;transition:.15s}
+.lang-btn:hover{border-color:var(--teal)}
+.lang-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* ---------- ANSWER REVIEW ---------- */
+.review-wrap{margin-top:22px;text-align:left}
+.review-wrap h4{font-family:'Fredoka',sans-serif;color:var(--navy);margin:0 0 10px;font-size:1.05rem}
+.rev-item{border:2px solid #ecebf7;border-radius:14px;padding:10px 14px;margin-bottom:10px;background:#fff}
+.rev-item.ok{border-color:#b9e5cd}.rev-item.no{border-color:#f6c0ce}
+.rev-q{font-weight:700;color:var(--navy);margin-bottom:4px;font-size:.92rem;line-height:1.4}
+.rev-a{font-size:.88rem;color:#4a4a6a}
+.rev-item pre{background:#161634;color:#e8e8f4;border-radius:10px;padding:10px 12px;font-family:'Courier New',monospace;font-size:.82rem;line-height:1.5;white-space:pre-wrap;margin:8px 0 0;text-align:left}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><span class="n">N</span><span class="e">e</span><span class="x">x</span><span class="u">u</span><span class="s">s</span><small>insight academy</small></div>
+      <div class="pill">Certiport · Python</div>
+    </div>
+    <div class="pill" style="background:var(--teal)">Lesson 9 · Troubleshooting &amp; Error Handling</div>
+  </header>
+
+  <div class="ribbon">
+    <span class="tag">&lt;GROW&gt;</span><span class="tag">&lt;LEARN&gt;</span><span class="tag">&lt;SUCCEED&gt;</span><span class="tag">&lt;DISCOVER&gt;</span><span class="tag">&lt;DO&gt;</span>
+  </div>
+
+  <!-- HOME -->
+  <div id="home" class="panel active">
+    <h1 class="title">Troubleshooting and Error Handling</h1>
+    <p class="sub">Revision hub · error families (compile-time · run-time · logical) · reading a traceback · SyntaxError &amp; IndentationError · ZeroDivisionError · TypeError · NameError · IndexError · KeyError · ValueError · try / except / else / finally · raise · debugging strategies</p>
+
+    <div class="controls">
+      <span class="ctl-label">Difficulty</span>
+      <div class="chips" id="levelChips">
+        <button class="chip lv1 on" data-lv="1">① Basic</button>
+        <button class="chip lv2" data-lv="2">② Core</button>
+        <button class="chip lv3" data-lv="3">③ Pro</button>
+      </div>
+    </div>
+
+    <div class="modes">
+      <div class="mode m1" onclick="go('cheat')"><span class="bar"></span><div class="ic">📌</div><h3>Cheat Sheet</h3><p>Quick-reference summary sheet for every term &amp; rule. Printable.</p></div>
+      <div class="mode m2" onclick="go('flash')"><span class="bar"></span><div class="ic">🃏</div><h3>Flashcards</h3><p>Flip cards with audio. Review terms &amp; definitions by level.</p></div>
+      <div class="mode m3" onclick="go('quiz')"><span class="bar"></span><div class="ic">❓</div><h3>Quiz</h3><p>Pick the correct answer — multiple choice. Scored.</p></div>
+      <div class="mode m4" onclick="go('mini')"><span class="bar"></span><div class="ic">⚡</div><h3>Mini Test</h3><p>Start-of-lesson warm-up: <b>type the code</b>, write answers &amp; match terms. Cumulative.</p></div>
+      <div class="mode m6" onclick="go('wr')"><span class="bar"></span><div class="ic">📝</div><h3>Write the Code</h3><p>Type full multi-line programs, fix broken indentation, and crack Olympiad builds. Self-checked.</p></div>
+      <div class="mode m5" onclick="go('adv')"><span class="bar"></span><div class="ic">👾</div><h3>Adventure</h3><p>Pixel battle! Answer right to blast the enemy — a wrong answer costs a life. Cosmonaut vs The Bug.</p></div>
+    </div>
+  </div>
+
+  <!-- ADVENTURE -->
+  <div id="adv" class="panel">
+    <button class="back" onclick="go('home')">← Back</button>
+    <div class="panel-head"><h2>👾 Adventure</h2></div>
+    <div class="controls">
+      <span class="ctl-label">Difficulty</span>
+      <div class="chips" id="avLevel">
+        <button class="chip lv1 on" data-lv="1">① Basic · 5 lives</button>
+        <button class="chip lv2" data-lv="2">② Core · 4 lives</button>
+        <button class="chip lv3" data-lv="3">③ Pro · 3 lives</button>
+      </div>
+    </div>
+    <p class="sub">Answer correctly to blast the Bug. A wrong answer costs you a life. Defeat the Bug before your hearts run out! ← → keys or tap.</p>
+    <div class="arena" id="advArena">
+      <div class="fighters">
+        <div class="fighter">
+          <div class="hpwrap"><div class="name">🧑‍🚀 Cosmonaut</div><div class="hearts" id="advHearts"></div></div>
+          <div class="sprite" id="advHeroSprite"></div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="fighter">
+          <div class="hpwrap"><div class="name">👾 The Bug</div><div class="hpbar"><i id="advEnemyHP"></i></div></div>
+          <div class="sprite" id="advEnemySprite"></div>
+        </div>
+      </div>
+      <div class="ground"></div>
+      <div class="advfx" id="advFx"></div>
+    </div>
+    <div id="advQ"></div>
+  </div>
+
+  <!-- CHEAT -->
+  <div id="cheat" class="panel">
+    <button class="back" onclick="go('home')">← Back</button>
+    <div class="panel-head"><h2>📌 Cheat Sheet</h2><button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button></div>
+    <div class="lang-bar">
+      <span class="lbl">Language:</span>
+      <button class="lang-btn on" id="lbEN" onclick="setCheatLang('en')">EN</button>
+      <button class="lang-btn" id="lbRU" onclick="setCheatLang('ru')">EN + RU</button>
+      <button class="lang-btn" id="lbRO" onclick="setCheatLang('ro')">EN + RO</button>
+    </div>
+    <div class="cheat-grid" id="cheatGrid"></div>
+  </div>
+
+  <!-- FLASH -->
+  <div id="flash" class="panel">
+    <button class="back" onclick="go('home')">← Back</button>
+    <div class="panel-head"><h2>🃏 Flashcards</h2><span class="counter" id="fcCount"></span></div>
+    <div class="controls">
+      <span class="ctl-label">Level</span>
+      <div class="chips" id="fcLevel">
+        <button class="chip lv1 on" data-lv="1">① Basic</button>
+        <button class="chip lv2" data-lv="2">② Core</button>
+        <button class="chip lv3" data-lv="3">③ Pro</button>
+      </div>
+    </div>
+    <div class="fc-stage">
+      <div class="flash" id="flashCard" onclick="flip()">
+        <div class="flash-in">
+          <div class="face front">
+            <span class="lvtag" id="fcTag"></span>
+            <div class="term" id="fcTerm"></div>
+            <div class="hint">tap to flip · ← → to move</div>
+          </div>
+          <div class="face back-face">
+            <div class="def" id="fcDef"></div>
+            <div class="ex" id="fcEx"></div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-controls">
+        <button class="rbtn ghost" onclick="prevCard(event)">← Prev</button>
+        <button class="speak" onclick="speakCard(event)" title="Pronounce">🔊</button>
+        <button class="rbtn teal" onclick="nextCard(event)">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz" class="panel">
+    <button class="back" onclick="go('home')">← Back</button>
+    <div class="panel-head"><h2>❓ Quiz</h2></div>
+    <div class="controls">
+      <span class="ctl-label">Level</span>
+      <div class="chips" id="qzLevel">
+        <button class="chip lv1 on" data-lv="1">① Basic</button>
+        <button class="chip lv2" data-lv="2">② Core</button>
+        <button class="chip lv3" data-lv="3">③ Pro</button>
+      </div>
+    </div>
+    <div class="progress"><i id="qzBar"></i></div>
+    <div id="qzBody"></div>
+  </div>
+
+  <!-- MINI TEST -->
+  <div id="mini" class="panel">
+    <button class="back" onclick="go('home')">← Back</button>
+    <div class="panel-head"><h2>⚡ Mini Test</h2></div>
+    <div class="controls">
+      <span class="ctl-label">Difficulty</span>
+      <div class="chips" id="mtLevel">
+        <button class="chip lv1 on" data-lv="1">① Basic</button>
+        <button class="chip lv2" data-lv="2">② Core</button>
+        <button class="chip lv3" data-lv="3">③ Pro</button>
+      </div>
+    </div>
+    <p class="sub" id="mtNote"></p>
+    <div class="progress"><i id="mtBar"></i></div>
+    <div id="mtBody"></div>
+  </div>
+
+  <!-- WRITE THE CODE -->
+  <div id="wr" class="panel">
+    <button class="back" onclick="go('home')">&larr; Back</button>
+    <div class="panel-head"><h2>&#128221; Write the Code</h2></div>
+    <div class="controls">
+      <span class="ctl-label">Difficulty</span>
+      <div class="chips" id="wrLevel">
+        <button class="chip lv1 on" data-lv="1">&#9312; Basic</button>
+        <button class="chip lv2" data-lv="2">&#9313; Core</button>
+        <button class="chip lv3" data-lv="3">&#9314; Pro &middot; Olympiad</button>
+      </div>
+    </div>
+    <p class="sub" id="wrNote"></p>
+    <div class="progress"><i id="wrBar"></i></div>
+    <div id="wrBody"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================== DATA ============================== */
+const FLASH = [
+  /* ---------- BASIC : error families, reading a traceback, syntax & indentation ---------- */
+  {t:"What is an error?",d:"Any time your code will not run, or runs but does not do what you wanted. Errors are normal - you do not fear them, you work with them.",ex:"# code that will not start\n# or gives the wrong result\n# = an error to fix",lv:1,topic:"Concepts"},
+  {t:"Three families of errors",d:"Every bug falls into one of three groups: Compile-Time, Run-Time and Logical errors.",ex:"ERRORS\n |-- Compile-Time  (Syntax / Semantics)\n |-- Run-Time      (exceptions)\n |-- Logical       (wrong result)",lv:1,topic:"Concepts"},
+  {t:"Compile-Time Errors",d:"Errors found BEFORE the program starts. Python checks the source against the language rules (syntax) before turning it into byte-code.",ex:"# checked first, runs never\nif 8 > 0\n    print('hi')   # no ':'",lv:1,topic:"Compile-Time"},
+  {t:"Python 'compiles' too",d:"Unlike C++ or Java, where compiling is a separate step, in Python it is part of launching the interpreter. One syntax error and the whole script refuses to start.",ex:"# one bad line here\n# = 0 lines run anywhere",lv:1,topic:"Compile-Time"},
+  {t:"SyntaxError",d:"The structure breaks a rule: a missing ':' , an unclosed bracket, or a mis-typed keyword.",ex:"if 8 > 0\n    print('ERROR')\n# SyntaxError: expected ':'",lv:1,topic:"Compile-Time"},
+  {t:"IndentationError",d:"A special SyntaxError: tabs mixed with spaces, or a block that is not indented where one is expected.",ex:"for i in range(8):\nif i == 6:\nprint('hi')\n# IndentationError: expected an\n# indented block after 'if'",lv:1,topic:"Compile-Time"},
+  {t:"'SemanticsError' (from the slides)",d:"The slides' name for breaking the meaning-rules of the language, e.g. writing =! instead of !=. Python actually reports it as SyntaxError: invalid syntax.",ex:"if 'Sasha' =! 'S':   # meant !=\n    print('no')\n# SyntaxError: invalid syntax",lv:1,topic:"Compile-Time"},
+  {t:"Reading a traceback",d:"The error message tells you the FILE and the exact LINE - so finding the bug becomes much easier.",ex:"File \"code.py\", line 1\n  if 8 > 0\n         ^\nSyntaxError: expected ':'",lv:1,topic:"Debugging"},
+  {t:"Compile-time result",d:"The interpreter stops the whole program before even one line of code has run.",ex:"# nothing prints at all -\n# not even earlier valid lines",lv:1,topic:"Compile-Time"},
+  {t:"try / except (the idea)",d:"Python's mechanism to CATCH a run-time error so the program does not crash. Risky code goes in try, the reaction goes in except.",ex:"try:\n    risky()\nexcept:\n    print('handled')",lv:1,topic:"Exception handling"},
+  {t:"The try block",d:"Holds the code that might THROW (raise) an exception during execution.",ex:"try:\n    print(int(x) / int(y))\nexcept:\n    print('problem')",lv:1,topic:"Exception handling"},
+  {t:"The except block",d:"Runs only when the try block raises an exception - it decides how the program reacts.",ex:"try:\n    open('data.txt')\nexcept:\n    print('cannot open')",lv:1,topic:"Exception handling"},
+  {t:"Missing ':' example",d:"A classic SyntaxError: forgetting the colon at the end of an if / for / def header.",ex:"if 8 > 0     # <- no colon\n    print('x')\n# SyntaxError: expected ':'",lv:1,topic:"Compile-Time"},
+  {t:"Compile-time vs run-time",d:"Compile-time errors stop the program BEFORE it runs; run-time errors appear WHILE it is running.",ex:"# SyntaxError -> never starts\n# ZeroDivisionError -> starts,\n# then crashes mid-run",lv:1,topic:"Concepts"},
+
+  /* ---------- CORE : run-time errors (exceptions) & try/except mechanics ---------- */
+  {t:"Run-Time Errors",d:"Appear WHILE the program runs. The code is syntactically correct, but the interpreter meets a situation it cannot handle.",ex:"print(int('8') / int('0'))\n# starts fine, then crashes",lv:2,topic:"Run-Time"},
+  {t:"Exception & Traceback",d:"The interpreter RAISES an exception. If it is not caught by try...except, the program crashes and prints a Traceback.",ex:"Traceback (most recent call last):\n  ...\nZeroDivisionError: division by zero",lv:2,topic:"Run-Time"},
+  {t:"ZeroDivisionError",d:"Raised by a maths operation that divides by zero, e.g. x / 0.",ex:"print(8 / 0)\n# ZeroDivisionError: division by zero",lv:2,topic:"Run-Time"},
+  {t:"TypeError",d:"An operation gets the wrong TYPE, e.g. trying to add a string and an integer.",ex:"print('x + y = ' + 5)\n# TypeError: can only concatenate\n# str (not \"int\") to str",lv:2,topic:"Run-Time"},
+  {t:"NameError",d:"You use a name that was never defined - often a typo.",ex:"name = input('Name: ')\nprint(nome)   # typo!\n# NameError: name 'nome' is not defined",lv:2,topic:"Run-Time"},
+  {t:"AttributeError",d:"You call a method or use an attribute that the object does not have.",ex:"n = 5\nn.append(1)\n# AttributeError: 'int' object has\n# no attribute 'append'",lv:2,topic:"Run-Time"},
+  {t:"IndexError",d:"You ask for a list position that does not exist (out of range).",ex:"guests = ['Masha', 'Olia']\nprint(guests[5])\n# IndexError: list index out of range",lv:2,topic:"Run-Time"},
+  {t:"KeyError",d:"You look up a key that is not in the dictionary.",ex:"ages = {'Ana': 20}\nprint(ages['Bob'])\n# KeyError: 'Bob'",lv:2,topic:"Run-Time"},
+  {t:"ValueError",d:"The type is right but the VALUE is wrong, e.g. converting letters to int.",ex:"n = int('hello')\n# ValueError: invalid literal for\n# int() with base 10: 'hello'",lv:2,topic:"Run-Time"},
+  {t:"str * int is NOT an error",d:"Multiplying a string by an integer is legal - it repeats the text. Only str + int is a TypeError.",ex:"print('ab' * 3)   # 'ababab'\nprint('ab' + 3)   # TypeError",lv:2,topic:"Run-Time"},
+  {t:"try...except mechanics",d:"Put the risky code in try; if it raises, control jumps straight to except and the crash is avoided.",ex:"try:\n    print(8 / int(input()))\nexcept:\n    print('You cannot divide by 0')",lv:2,topic:"Exception handling"},
+  {t:"Name the exception",d:"After except you should name WHICH exception to catch. A bare except catches everything - handy but risky.",ex:"except ZeroDivisionError:\n    ...      # only this error\nexcept:\n    ...      # every error",lv:2,topic:"Exception handling"},
+  {t:"except ... as e",d:"Capture the exception object as e to print or log its real message.",ex:"except ValueError as e:\n    print(f'Data Error: {e}')",lv:2,topic:"Exception handling"},
+  {t:"Where run-time errors strike",d:"During the evaluation of a concrete expression or a function call - not at start-up.",ex:"data = [1, 2, 3]\nprint(data[i + 1])   # may go out\n# of range at run time",lv:2,topic:"Run-Time"},
+
+  /* ---------- PRO : logical errors, debugging, else/finally/raise, design ---------- */
+  {t:"Logical Errors",d:"The most cunning kind: no crash, no message. The program runs to the end but the RESULT is wrong.",ex:"# average of 4, 8, 15\ntotal = 4 + 8 + 15\nprint(total / 2)   # divided by 2,\n# not 3 -> wrong answer",lv:3,topic:"Logical"},
+  {t:"Causes of logic errors",d:"Wrong maths formulas, wrong conditions, loop mistakes, or the wrong order of actions.",ex:"final = score + bonus * 2\n# meant (score + bonus) * 2\n# -> wrong precedence",lv:3,topic:"Logical"},
+  {t:"and vs or",d:"Using the logical and where or was meant (or the reverse) silently changes the condition.",ex:"if age > 12 and age < 6:\n    ...   # can NEVER be true;\n    # meant 'or'",lv:3,topic:"Logical"},
+  {t:"Off-by-one error",d:"A boundary mistake in a loop: the last item is handled wrong, or the loop stops one step too early.",ex:"for i in range(len(items)):\n    print(items[i + 1])\n# skips [0], crashes on the last",lv:3,topic:"Logical"},
+  {t:"Bad initialization",d:"A variable starts with the wrong value, distorting every calculation that follows.",ex:"total = 1        # should be 0\nfor n in nums:\n    total += n   # sum is +1 too big",lv:3,topic:"Logical"},
+  {t:"Debugging with a debugger",d:"Step through the code line by line in VS Code or PyCharm and watch each variable change.",ex:"# set a breakpoint, then\n# Step Over / Step Into\n# and inspect the values",lv:3,topic:"Debugging"},
+  {t:"Print-debugging",d:"Print the key variables at several stages to find the exact point where the data gets distorted.",ex:"print('DEBUG total =', total)\nprint('DEBUG i =', i)",lv:3,topic:"Debugging"},
+  {t:"Unit testing",d:"Test a single function against an expected result. If it returns the wrong value, the logic bug is inside it.",ex:"assert average([4, 8]) == 6\n# AssertionError -> the function\n# has a logic bug",lv:3,topic:"Debugging"},
+  {t:"Rubber ducking",d:"Explain your program's logic out loud to a person (or a rubber duck). Explaining it often reveals the flaw yourself.",ex:"# 'So first I add, THEN I divide...\n# wait - I divide by 2, not len!'",lv:3,topic:"Debugging"},
+  {t:"else in try",d:"The else block runs only if the try block finished WITHOUT raising an exception.",ex:"try:\n    v = name[index]\nexcept IndexError:\n    print('bad index')\nelse:\n    print('Successfully find by index')",lv:3,topic:"Exception handling"},
+  {t:"finally",d:"Always runs - error or not, even after return or break. Used to release resources (close files, connections).",ex:"finally:\n    print('Connection to storage closed')",lv:3,topic:"Exception handling"},
+  {t:"Order of the blocks",d:"They must always appear in this order: try -> except -> else -> finally.",ex:"try:\n    ...\nexcept Error:\n    ...\nelse:\n    ...\nfinally:\n    ...",lv:3,topic:"Exception handling"},
+  {t:"raise",d:"Deliberately throw an exception yourself - useful to signal bad data and to log it.",ex:"if temperature < 0:\n    raise ValueError('Temp below zero!')",lv:3,topic:"Exception handling"},
+  {t:"Multiple except clauses",d:"Handle several specific errors in turn, then a general Exception as a safety net.",ex:"except FileNotFoundError as e:\n    ...\nexcept ValueError as e:\n    ...\nexcept Exception as e:\n    ...",lv:3,topic:"Exception handling"},
+  {t:"try needs a partner",d:"A try block is not allowed on its own: it needs at least one except OR a finally.",ex:"try:\n    ...\nfinally:\n    ...   # legal even with no except",lv:3,topic:"Exception handling"},
+];
+
+/* ============================== QUIZ ============================== */
+const QUIZ = {
+1:[
+  {q:"Errors in a program are:",o:["rare and always fatal","a normal part of coding you learn to fix","only made by beginners","always caused by the computer"],a:1,e:"Errors happen often - you do not fear them, you work with them."},
+  {q:"The three families of errors are:",o:["red, yellow and green","Compile-Time, Run-Time and Logical","big, medium and small","input, output and storage"],a:1,e:"Every bug is a Compile-Time, a Run-Time, or a Logical error."},
+  {q:"A Compile-Time error is found:",o:["after the program ends","while the program runs","before the program runs, when the source is checked","only by the user"],a:2,e:"Python checks the syntax before turning the code into byte-code."},
+  {q:"In Python, compiling is:",o:["a separate step like in C++","part of launching the interpreter","never done","done by the user"],a:1,e:"Unlike C++ or Java, in Python it is part of starting the interpreter."},
+  {q:"<code>if 8 &gt; 0</code> with no colon raises:",o:["ZeroDivisionError","SyntaxError","NameError","nothing"],a:1,e:"SyntaxError: expected ':' - a broken rule stops the program before it starts."},
+  {q:"Mixing tabs and spaces, or a missing indented block, raises:",o:["ValueError","IndentationError","KeyError","TypeError"],a:1,e:"IndentationError is a special SyntaxError about the block structure."},
+  {q:"The slides call writing <code>=!</code> instead of <code>!=</code> a 'SemanticsError'. What does Python actually report?",o:["SemanticsError","SyntaxError: invalid syntax","TypeError","RuntimeError"],a:1,e:"Python has no 'SemanticsError'; it reports SyntaxError: invalid syntax."},
+  {q:"What USEFUL detail does an error message give you?",o:["the price of Python","the file name and the line number","your IP address","the weather"],a:1,e:"The traceback names the file and the exact line, so the bug is easier to find."},
+  {q:"When a Compile-Time error is present, how many lines of code run?",o:["all of them","only the correct ones","none - the program never starts","just the first one"],a:2,e:"The interpreter stops before even one line has run."},
+  {q:"Which block holds the code that MIGHT raise an error?",o:["except","try","else","finally"],a:1,e:"Risky code goes in the try block."},
+  {q:"Which block REACTS when an error appears?",o:["try","except","print","def"],a:1,e:"The except block runs only when the try block raises an exception."},
+  {q:"A run-time error, unlike a syntax error:",o:["appears before the program starts","appears while the program is running","is impossible in Python","stops the file from opening"],a:1,e:"Syntax errors stop the start; run-time errors appear mid-run."},
+  {q:"Which of these is a Compile-Time error?",o:["ZeroDivisionError","IndexError","IndentationError","KeyError"],a:2,e:"IndentationError / SyntaxError are caught before running; the others appear at run time."},
+],
+2:[
+  {q:"A Run-Time error means:",o:["the syntax is wrong","the code is correct but hits a situation it cannot handle while running","the file is missing","the comment is wrong"],a:1,e:"The code is syntactically fine, but the interpreter meets an impossible operation."},
+  {q:"If an exception is NOT caught, the program:",o:["ignores it","crashes and prints a Traceback","fixes itself","pauses forever"],a:1,e:"An uncaught exception ends the program with a Traceback."},
+  {q:"<code>8 / 0</code> raises:",o:["ValueError","ZeroDivisionError","TypeError","IndexError"],a:1,e:"ZeroDivisionError: division by zero."},
+  {q:"<code>'x = ' + 5</code> raises:",o:["ValueError","TypeError","NameError","nothing"],a:1,e:"TypeError: you cannot concatenate a str and an int."},
+  {q:"Printing a variable you never defined (a typo like <code>nome</code>) raises:",o:["KeyError","NameError","IndexError","SyntaxError"],a:1,e:"NameError: name 'nome' is not defined."},
+  {q:"<code>guests[5]</code> on a list of 2 items raises:",o:["KeyError","IndexError","ValueError","TypeError"],a:1,e:"IndexError: list index out of range."},
+  {q:"Looking up a missing key in a dictionary raises:",o:["IndexError","KeyError","NameError","AttributeError"],a:1,e:"KeyError is raised when the key is not in the dict."},
+  {q:"<code>int('hello')</code> raises:",o:["ValueError","TypeError","ZeroDivisionError","KeyError"],a:0,e:"ValueError: right type (a conversion) but a wrong value."},
+  {q:"What does <code>'ab' * 3</code> produce?",o:["a TypeError","'ababab'","6","'ab3'"],a:1,e:"Multiplying a string by an int repeats it - it is NOT an error."},
+  {q:"To catch ONLY division-by-zero you write:",o:["except:","except ZeroDivisionError:","catch ZeroDivision","try ZeroDivisionError:"],a:1,e:"Name the exception after except to catch just that one."},
+  {q:"A bare <code>except:</code> with nothing after it:",o:["catches only ValueError","catches every exception","is a syntax error","catches nothing"],a:1,e:"Without a named exception, except reacts to ALL exceptions."},
+  {q:"<code>except ValueError as e:</code> - what is <code>e</code>?",o:["a new variable of your choice holding the exception object","the number of errors","always the string 'error'","the line number"],a:0,e:"as e captures the exception so you can print or log its message."},
+  {q:"REVIEW: <code>if 8 &gt; 0</code> with no colon raises which error?",o:["SyntaxError","ZeroDivisionError","KeyError","TypeError"],a:0,e:"SyntaxError - a Compile-Time error (review from Basic)."},
+],
+3:[
+  {q:"A Logical error is dangerous because:",o:["it crashes loudly","it gives NO error message but the result is wrong","it deletes the file","it is a syntax error"],a:1,e:"The program runs to the end, yet produces a wrong result - hard to spot."},
+  {q:"Writing <code>and</code> where you meant <code>or</code> is:",o:["a SyntaxError","a Logical error","a TypeError","impossible"],a:1,e:"The code runs, but the condition is silently wrong."},
+  {q:"An 'off-by-one' error is:",o:["a missing colon","a boundary mistake in a loop","a divide by zero","a missing file"],a:1,e:"The last element is handled wrong or the loop ends one step too early."},
+  {q:"Which strategy runs the code line by line to watch the variables?",o:["rubber ducking","using a debugger","reading the docs","deleting the file"],a:1,e:"A debugger (VS Code / PyCharm) steps through and shows each variable."},
+  {q:"Print-debugging means:",o:["printing the whole file","printing key variables at stages to find where data goes wrong","printing on paper","removing all prints"],a:1,e:"You output critical variables to locate where they get distorted."},
+  {q:"'Rubber ducking' is:",o:["a Python module","explaining your logic aloud until you spot the flaw","a type of loop","a debugger button"],a:1,e:"Explaining the code to someone (or a duck) often reveals the bug yourself."},
+  {q:"The <code>else</code> block after try/except runs:",o:["always","only if the try block raised no exception","only on an error","never"],a:1,e:"else = the success path: it runs when try finished cleanly."},
+  {q:"The <code>finally</code> block runs:",o:["only on success","only on error","always, error or not","only if you call it"],a:2,e:"finally always runs - ideal for releasing resources."},
+  {q:"The correct order of the blocks is:",o:["except, try, finally, else","try, except, else, finally","finally, else, except, try","try, else, except, finally"],a:1,e:"Always try -> except -> else -> finally."},
+  {q:"Which keyword lets YOU deliberately throw an exception?",o:["throw","raise","except","panic"],a:1,e:"raise ValueError('...') signals bad data yourself."},
+  {q:"In the Safe Data Loader, <code>finally</code> is used to:",o:["open the file","print 'Connection to storage closed' every time","catch ValueError","skip the loop"],a:1,e:"finally guarantees the cleanup message runs in every case."},
+  {q:"Handling FileNotFoundError, then ValueError, then Exception is an example of:",o:["a single bare except","multiple except clauses from specific to general","a finally block","a logic error"],a:1,e:"List specific exceptions first, then a general Exception as a safety net."},
+  {q:"REVIEW: <code>int('hello')</code> raises which run-time error?",o:["ValueError","IndexError","NameError","SyntaxError"],a:0,e:"ValueError (review from Core)."},
+],
+};
+/* MINI TEST — TYPE-IN answers (code), cumulative. types: code, fill, match, +review flag */
+const MINI = {
+1:{note:"Basic \u00b7 spot and fix compile-time errors: the missing colon, indentation, and the try/except idea. Fresh items each replay.",
+  items:[
+   {type:"code", q:"Add the symbol this <code>if</code> header is missing so it stops raising a SyntaxError:",
+     code:"if 8 > 0\u25a2\n    print('ERROR BLOCK OF CODE')", answers:[":"], hint:"one symbol, ends a header", e:"SyntaxError: expected ':' - every if / for / def header ends with a colon."},
+   {type:"fill", q:"Which error does <code>if 8 &gt; 0</code> with no colon raise? Type its name.",
+     answers:["SyntaxError","syntax error"], hint:"a broken rule", e:"SyntaxError - a Compile-Time error found before the program runs."},
+   {type:"fill", q:"Which error appears when a block that should be indented is not? Type its name.",
+     answers:["IndentationError","indentation error"], hint:"about the block structure", e:"IndentationError: expected an indented block."},
+   {type:"code", q:"Add the keyword that starts a block of code we want to PROTECT from a crash:",
+     code:"\u25a2:\n    print(int(dividend) / int(divisor))\nexcept:\n    print('You cannot divide by 0')", answers:["try"], hint:"three letters", e:"The try block holds the risky code."},
+   {type:"code", q:"Add the keyword that REACTS to the error raised in the try block:",
+     code:"try:\n    print(8 / 0)\n\u25a2:\n    print('handled')", answers:["except"], hint:"the partner of try", e:"The except block runs when try raises an exception."},
+   {type:"fill", q:"How many lines run when a Compile-Time error is present? Type the number.",
+     answers:["0","zero","none"], hint:"before the first line", e:"None - the program never starts."},
+   {type:"fill", q:"Besides the message, a traceback names two things that help you find the bug. One is the line number - what is the other? Type one word.",
+     answers:["file","filename","file name","path"], hint:"where the code lives", e:"The file (name / path) and the line number."},
+   {type:"match", q:"Match each error to its family:",
+     pairs:[["SyntaxError","Compile-Time"],["ZeroDivisionError","Run-Time"],["wrong average result","Logical"],["IndentationError","Compile-Time (indent)"]],
+     e:"Compile-Time (before run), Run-Time (during run), Logical (wrong result, no crash)."},
+   {type:"code", q:"The slides meant 'not equal'. Fix the broken operator so it is valid Python:",
+     code:"if 'Sasha' \u25a2 'S':\n    print('different')", answers:["!=","is not"], hint:"two symbols, 'not equal'", e:"!= is 'not equal'; writing =! is invalid syntax."},
+   {type:"fill", q:"True/False: in Python, compiling is a separate step, just like in C++.",
+     answers:["false"], hint:"part of the interpreter", e:"False - in Python it is part of launching the interpreter."},
+   {type:"code", q:"Fix the indentation error: put the print INSIDE the if body by adding the missing spaces:",
+     code:"if i == 6:\n\u25a2print('hi')", answers:["    ","tab","\\t"], hint:"four spaces / one Tab", e:"The body of an if must be indented one level under it."},
+  ]},
+2:{note:"Core \u00b7 name the run-time exception and use try/except - with reviews from Basic.",
+  items:[
+   {type:"fill", q:"Which exception does <code>8 / 0</code> raise? Type its name.",
+     answers:["ZeroDivisionError","zero division error"], hint:"division by zero", e:"ZeroDivisionError: division by zero."},
+   {type:"fill", q:"Which exception does <code>'x = ' + 5</code> raise? Type its name.",
+     answers:["TypeError","type error"], hint:"str and int mixed", e:"TypeError: cannot concatenate str and int."},
+   {type:"fill", q:"Printing an undefined name like <code>nome</code> raises which exception? Type its name.",
+     answers:["NameError","name error"], hint:"a typo in a variable", e:"NameError: name 'nome' is not defined."},
+   {type:"fill", q:"<code>guests[5]</code> on a 2-item list raises which exception? Type its name.",
+     answers:["IndexError","index error"], hint:"out of range", e:"IndexError: list index out of range."},
+   {type:"fill", q:"<code>int('hello')</code> raises which exception? Type its name.",
+     answers:["ValueError","value error"], hint:"right type, wrong value", e:"ValueError: invalid literal for int()."},
+   {type:"code", q:"Name the SPECIFIC exception so this except catches only division by zero:",
+     code:"try:\n    print(8 / int(x))\nexcept \u25a2:\n    print('You cannot divide by 0')", answers:["ZeroDivisionError"], hint:"the division exception", e:"except ZeroDivisionError: reacts only to that error."},
+   {type:"code", q:"Capture the exception object so its message can be printed. Add the keyword:",
+     code:"except ValueError \u25a2 e:\n    print(f'Data Error: {e}')", answers:["as"], hint:"two letters", e:"except ValueError as e: stores the exception in e."},
+   {type:"fill", q:"What does <code>'ab' * 3</code> produce? Type the exact result.",
+     answers:["ababab"], hint:"repeat the text", e:"Multiplying a string by an int repeats it - not an error."},
+   {type:"match", q:"Match each risky line to the exception it raises:",
+     pairs:[["8 / 0","ZeroDivisionError"],["int('abc')","ValueError"],["list[99]","IndexError"],["'a' + 5","TypeError"]],
+     e:"Each impossible operation raises its own named exception."},
+   {type:"fill", q:"REVIEW: which error does a missing ':' after <code>if</code> raise? Type its name.",
+     answers:["SyntaxError","syntax error"], review:true, e:"SyntaxError (review from Basic)."},
+   {type:"code", q:"REVIEW: add the keyword that begins the protected block:",
+     code:"\u25a2:\n    risky()\nexcept:\n    print('caught')", answers:["try"], review:true, hint:"three letters", e:"try (review from Basic)."},
+  ]},
+3:{note:"Pro \u00b7 logic errors, else / finally / raise and the block order - with reviews from Core.",
+  items:[
+   {type:"fill", q:"An error that gives NO message but a wrong result is a ______ error. Type the word.",
+     answers:["logical","logic"], hint:"the silent one", e:"Logical errors run cleanly but produce the wrong answer."},
+   {type:"code", q:"Fix the logic bug: this should divide by the COUNT of numbers, not by 2. Replace the ▢:",
+     code:"nums = [4, 8, 15]\nprint(sum(nums) / \u25a2)", answers:["len(nums)","3","len( nums )"], hint:"how many items?", e:"Dividing by len(nums) gives the true average - dividing by 2 is a logic error."},
+   {type:"code", q:"Add the block that runs ONLY when the try succeeded (no error):",
+     code:"try:\n    v = name[index]\nexcept IndexError:\n    print('bad index')\n\u25a2:\n    print('Successfully find by index')", answers:["else"], hint:"the success path", e:"else runs only if the try block raised no exception."},
+   {type:"code", q:"Add the block that runs in EVERY case (error or not):",
+     code:"try:\n    process()\nexcept Exception as e:\n    print(e)\n\u25a2:\n    print('Connection to storage closed')", answers:["finally"], hint:"always runs", e:"finally always runs - used to release resources."},
+   {type:"code", q:"Add the keyword that deliberately throws an exception yourself:",
+     code:"if temperature < 0:\n    \u25a2 ValueError('Temp below zero!')", answers:["raise"], hint:"you throw it", e:"raise lets you signal bad data on purpose."},
+   {type:"fill", q:"Write the four blocks in their correct order, separated by spaces (e.g. a b c d).",
+     answers:["try except else finally"], hint:"protect, react, success, always", e:"try -> except -> else -> finally."},
+   {type:"code", q:"Fix the off-by-one bug so the loop reads a valid index. Replace the ▢:",
+     code:"for i in range(len(items)):\n    print(items[i \u25a2])", answers:["","+0"], hint:"remove the offset", e:"items[i] is correct; items[i + 1] runs off the end - a classic off-by-one."},
+   {type:"match", q:"Match each debugging strategy to what it does:",
+     pairs:[["debugger","step line by line, watch variables"],["print-debugging","output key values at stages"],["unit testing","check one function vs expected result"],["rubber ducking","explain the logic aloud"]],
+     e:"The four strategies from the lesson for hunting logic errors."},
+   {type:"fill", q:"Which block would you use to CLOSE a file whether or not an error happened? Type the keyword.",
+     answers:["finally"], hint:"always runs", e:"finally is the safe place for cleanup like closing files."},
+   {type:"fill", q:"REVIEW: which exception does <code>int('hello')</code> raise? Type its name.",
+     answers:["ValueError","value error"], review:true, e:"ValueError (review from Core)."},
+   {type:"code", q:"REVIEW: name the specific exception so only division by zero is caught:",
+     code:"try:\n    print(a / b)\nexcept \u25a2:\n    print('no zero')", answers:["ZeroDivisionError"], review:true, hint:"division exception", e:"ZeroDivisionError (review from Core)."},
+  ]},
+};
+/* ============================ CHEAT SHEET ============================ */
+const CHEAT_HTML = `
+<div class="sheet">
+  <h3><span class="dot" style="background:var(--blue)"></span>Errors are normal \u00b7 three families</h3>
+  <div class="sub-h tr ru">Ошибки \u2014 это нормально \u00b7 три семейства</div>
+  <div class="sub-h tr ro">Erorile sunt normale \u00b7 trei familii</div>
+  <p class="lead">Across the course your code sometimes will not start, or runs but gives the wrong result. All of that is an <b>error</b> \u2014 and errors are common. You do not fear them, you work with them.</p>
+  <p class="lead tr ru">На протяжении курса код иногда не запускается или работает не так, как вы хотите. Всё это \u2014 <b>ошибки</b>, и встречаются они часто. Их не нужно бояться, с ними нужно работать.</p>
+  <p class="lead tr ro">Pe parcursul cursului codul uneori nu pornește sau nu funcționează cum vrei. Toate acestea sunt <b>erori</b> \u2014 și sunt ceva obișnuit. Nu trebuie să te temi de ele, trebuie să lucrezi cu ele.</p>
+  <table class="ref">
+    <tr><td>Compile-Time</td><td><b>before</b> the program runs \u00b7 a syntax / semantics rule is broken
+      <span class="tr ru"><b>до</b> запуска программы \u00b7 нарушено правило синтаксиса / семантики</span>
+      <span class="tr ro"><b>înainte</b> de rularea programului \u00b7 o regulă de sintaxă / semantică este încălcată</span></td></tr>
+    <tr><td>Run-Time</td><td><b>while</b> the program runs \u00b7 an impossible operation raises an exception
+      <span class="tr ru"><b>во время</b> работы программы \u00b7 недопустимая операция возбуждает исключение</span>
+      <span class="tr ro"><b>în timpul</b> rulării \u00b7 o operație imposibilă generează o excepție</span></td></tr>
+    <tr><td>Logical</td><td>the program runs to the end \u00b7 but the <b>result is wrong</b>
+      <span class="tr ru">программа доходит до конца \u00b7 но <b>результат неверный</b></span>
+      <span class="tr ro">programul rulează până la capăt \u00b7 dar <b>rezultatul este greșit</b></span></td></tr>
+  </table>
+</div>
+
+<div class="sheet">
+  <h3><span class="dot" style="background:var(--red)"></span>Compile-Time Errors</h3>
+  <div class="sub-h tr ru">Ошибки времени компиляции</div>
+  <div class="sub-h tr ro">Erori la compilare</div>
+  <p class="lead">Found <b>before</b> the program runs. Python checks the source against the language rules; if one rule is broken the script does not start at all.</p>
+  <p class="lead tr ru">Обнаруживаются <b>до</b> запуска программы. Python проверяет исходный код на соответствие правилам языка; если нарушено хотя бы одно правило, скрипт вообще не запустится.</p>
+  <p class="lead tr ro">Descoperite <b>înainte</b> ca programul să ruleze. Python verifică codul sursă după regulile limbajului; dacă o regulă este încălcată, scriptul nu pornește deloc.</p>
+  <div class="codeblock"><span class="cm"># error: code throws SyntaxError</span>
+if 8 > 0
+    print('ERROR BLOCK OF CODE')
+
+File "code.py", line 1
+    if 8 > 0
+           ^
+SyntaxError: expected ':'</div>
+  <table class="ref">
+    <tr><td>SyntaxError</td><td>a broken rule: missing ':' , unclosed bracket, mis-typed keyword
+      <span class="tr ru">нарушено правило: нет ':' , незакрытая скобка, опечатка в ключевом слове</span>
+      <span class="tr ro">regulă încălcată: lipsă ':' , paranteză nedeschisă, cuvânt cheie greșit</span></td></tr>
+    <tr><td>IndentationError</td><td>tabs mixed with spaces, or a missing indented block
+      <span class="tr ru">смешаны табы и пробелы, или отсутствует нужный отступ блока</span>
+      <span class="tr ro">taburi amestecate cu spații, sau lipsește indentarea unui bloc</span></td></tr>
+    <tr><td>'SemanticsError'</td><td>the slides' name for a broken meaning-rule (=! instead of !=) \u00b7 Python reports SyntaxError
+      <span class="tr ru">название из презентации для нарушения смысловых правил (=! вместо !=) \u00b7 Python выдаёт SyntaxError</span>
+      <span class="tr ro">denumirea din prezentare pentru o regulă de sens încălcată (=! în loc de !=) \u00b7 Python raportează SyntaxError</span></td></tr>
+  </table>
+  <div class="note">\u26a0\ufe0f The traceback names the <b>file</b> and the <b>line</b> \u2014 so checking the code becomes far easier.</div>
+  <div class="note tr ru">\u26a0\ufe0f В ошибке указаны <b>файл</b> и <b>строка</b> \u2014 поэтому проверка кода становится намного легче.</div>
+  <div class="note tr ro">\u26a0\ufe0f În eroare sunt indicate <b>fișierul</b> și <b>linia</b> \u2014 așa că verificarea codului devine mult mai ușoară.</div>
+</div>
+
+<div class="sheet">
+  <h3><span class="dot" style="background:var(--gold)"></span>Run-Time Errors \u00b7 the exceptions</h3>
+  <div class="sub-h tr ru">Ошибки времени выполнения \u00b7 исключения</div>
+  <div class="sub-h tr ro">Erori de execuție \u00b7 excepțiile</div>
+  <p class="lead">The code is syntactically correct, but while running the interpreter meets a situation it cannot handle. It <b>raises</b> an exception; if it is not caught, the program crashes with a <b>Traceback</b>.</p>
+  <p class="lead tr ru">Код синтаксически корректен, но во время работы интерпретатор сталкивается с ситуацией, которую не может обработать. Он <b>возбуждает</b> исключение; если его не перехватить, программа завершается с <b>Traceback</b>.</p>
+  <p class="lead tr ro">Codul este corect sintactic, dar în timpul rulării interpretorul întâlnește o situație pe care nu o poate gestiona. El <b>generează</b> o excepție; dacă nu este prinsă, programul se oprește cu un <b>Traceback</b>.</p>
+  <table class="ref">
+    <tr><td>ZeroDivisionError</td><td>dividing by zero \u00b7 x / 0
+      <span class="tr ru">деление на ноль \u00b7 x / 0</span>
+      <span class="tr ro">împărțire la zero \u00b7 x / 0</span></td></tr>
+    <tr><td>TypeError</td><td>wrong type, e.g. str + int
+      <span class="tr ru">неверный тип, напр. str + int</span>
+      <span class="tr ro">tip greșit, ex. str + int</span></td></tr>
+    <tr><td>NameError</td><td>a name that was never defined (a typo)
+      <span class="tr ru">имя, которое не было определено (опечатка)</span>
+      <span class="tr ro">un nume care nu a fost definit (typo)</span></td></tr>
+    <tr><td>AttributeError</td><td>a method the object does not have
+      <span class="tr ru">метод, которого нет у объекта</span>
+      <span class="tr ro">o metodă pe care obiectul nu o are</span></td></tr>
+    <tr><td>IndexError</td><td>a list position out of range
+      <span class="tr ru">позиция списка вне диапазона</span>
+      <span class="tr ro">poziție din listă în afara intervalului</span></td></tr>
+    <tr><td>KeyError</td><td>a key missing from a dictionary
+      <span class="tr ru">ключ, которого нет в словаре</span>
+      <span class="tr ro">cheie inexistentă în dicționar</span></td></tr>
+    <tr><td>ValueError</td><td>right type, wrong value \u00b7 int('abc')
+      <span class="tr ru">тип верный, значение неверное \u00b7 int('abc')</span>
+      <span class="tr ro">tip corect, valoare greșită \u00b7 int('abc')</span></td></tr>
+  </table>
+  <div class="note">\ud83d\udca1 <b>'ab' * 3</b> gives <b>'ababab'</b> \u2014 multiplying a string by an int is legal. Only <b>'ab' + 3</b> is a TypeError.</div>
+  <div class="note tr ru">\ud83d\udca1 <b>'ab' * 3</b> даёт <b>'ababab'</b> \u2014 умножение строки на число допустимо. Ошибка (TypeError) только у <b>'ab' + 3</b>.</div>
+  <div class="note tr ro">\ud83d\udca1 <b>'ab' * 3</b> dă <b>'ababab'</b> \u2014 înmulțirea unui șir cu un întreg este permisă. Doar <b>'ab' + 3</b> este TypeError.</div>
+</div>
+
+<div class="sheet">
+  <h3><span class="dot" style="background:var(--navy)"></span>Logical Errors \u00b7 the silent bug</h3>
+  <div class="sub-h tr ru">Логические ошибки \u00b7 тихий баг</div>
+  <div class="sub-h tr ro">Erori de logică \u00b7 bug-ul tăcut</div>
+  <p class="lead">The most cunning kind \u2014 no crash and no message. The program runs to the end, but the result is wrong or does not meet the requirements.</p>
+  <p class="lead tr ru">Самый коварный тип \u2014 без сбоя и без сообщения. Программа доходит до конца, но результат неверен или не соответствует требованиям.</p>
+  <p class="lead tr ro">Cel mai viclean tip \u2014 fără prăbușire și fără mesaj. Programul rulează până la capăt, dar rezultatul este greșit sau nu respectă cerințele.</p>
+  <div class="codeblock"><span class="cm"># average of three numbers</span>
+nums = [4, 8, 15]
+print(sum(nums) / 2)            <span class="cm"># 13.5 -> WRONG</span>
+print(sum(nums) / len(nums))    <span class="cm"># 9.0  -> right</span></div>
+  <table class="ref">
+    <tr><td>Wrong condition</td><td>using <b>and</b> where <b>or</b> was meant
+      <span class="tr ru">логическое <b>and</b> вместо <b>or</b></span>
+      <span class="tr ro"><b>and</b> logic în loc de <b>or</b></span></td></tr>
+    <tr><td>Off-by-one</td><td>wrong loop bounds \u00b7 the last item is mishandled
+      <span class="tr ru">«ошибка на единицу» \u00b7 неверные границы цикла</span>
+      <span class="tr ro">«eroare cu unu» \u00b7 limite greșite ale ciclului</span></td></tr>
+    <tr><td>Bad init</td><td>a variable started with the wrong value
+      <span class="tr ru">переменная объявлена с неверным начальным значением</span>
+      <span class="tr ro">o variabilă pornită cu o valoare greșită</span></td></tr>
+  </table>
+  <div class="note">\u26a0\ufe0f The program 'works' for the computer but is wrong for the user. Only careful <b>testing</b> finds these bugs.</div>
+  <div class="note tr ru">\u26a0\ufe0f Для компьютера программа «работает», но для пользователя даёт неверный результат. Найти такие баги помогает только тщательная <b>проверка</b>.</div>
+  <div class="note tr ro">\u26a0\ufe0f Pentru computer programul «funcționează», dar pentru utilizator dă un rezultat greșit. Doar <b>testarea</b> atentă găsește aceste bug-uri.</div>
+</div>
+
+<div class="sheet">
+  <h3><span class="dot" style="background:var(--teal)"></span>Debugging strategies</h3>
+  <div class="sub-h tr ru">Стратегии отладки</div>
+  <div class="sub-h tr ro">Strategii de depanare</div>
+  <p class="lead">Four ways to hunt a logic error:</p>
+  <p class="lead tr ru">Четыре способа найти логическую ошибку:</p>
+  <p class="lead tr ro">Patru moduri de a vâna o eroare de logică:</p>
+  <table class="ref">
+    <tr><td>Debugger</td><td>step line by line in VS Code / PyCharm, watch every variable
+      <span class="tr ru">пошаговое выполнение в VS Code / PyCharm, просмотр каждой переменной</span>
+      <span class="tr ro">execuție pas cu pas în VS Code / PyCharm, urmărirea fiecărei variabile</span></td></tr>
+    <tr><td>Print-debug</td><td>print key variables at stages to find where the data breaks
+      <span class="tr ru">печать ключевых переменных на этапах, чтобы найти, где данные искажаются</span>
+      <span class="tr ro">afișarea variabilelor cheie pe etape pentru a găsi unde se strică datele</span></td></tr>
+    <tr><td>Unit test</td><td>test one function against an expected result
+      <span class="tr ru">тест отдельной функции с ожидаемым результатом</span>
+      <span class="tr ro">testarea unei funcții față de rezultatul așteptat</span></td></tr>
+    <tr><td>Rubber duck</td><td>explain the logic aloud \u2014 you often spot the flaw yourself
+      <span class="tr ru">объясните логику вслух \u2014 часто находите ошибку сами</span>
+      <span class="tr ro">explică logica cu voce tare \u2014 deseori observi singur greșeala</span></td></tr>
+  </table>
+  <div class="codeblock"><span class="cm"># print-debugging</span>
+print('DEBUG total =', total)
+print('DEBUG i =', i)
+
+<span class="cm"># unit test with assert</span>
+assert average([4, 8]) == 6</div>
+</div>
+
+<div class="sheet">
+  <h3><span class="dot" style="background:var(--blue)"></span>try / except \u00b7 the safety net</h3>
+  <div class="sub-h tr ru">try / except \u00b7 страховка</div>
+  <div class="sub-h tr ro">try / except \u00b7 plasa de siguranță</div>
+  <p class="lead">Wrap the risky code in <b>try</b>. If it raises, control jumps to <b>except</b> and the crash is avoided. Name the exception you expect \u2014 a bare except reacts to everything.</p>
+  <p class="lead tr ru">Оберните рискованный код в <b>try</b>. Если возникнет исключение, управление переходит в <b>except</b> и сбоя не будет. Указывайте, какое исключение ждёте \u2014 «голый» except реагирует на всё.</p>
+  <p class="lead tr ro">Pune codul riscant în <b>try</b>. Dacă apare o excepție, controlul trece la <b>except</b> și prăbușirea este evitată. Indică excepția pe care o aștepți \u2014 un except «gol» reacționează la orice.</p>
+  <div class="codeblock">dividend = input('Input dividend: ')
+divisor = input('Input divisor: ')
+
+try:
+    print(f'Result: {int(dividend) / int(divisor)}')
+except ZeroDivisionError as e:
+    <span class="cm"># only THIS error is handled</span>
+    print(f'You cannot divide by 0  ({e})')</div>
+  <table class="ref">
+    <tr><td>try:</td><td>the code that might raise
+      <span class="tr ru">код, который может вызвать ошибку</span>
+      <span class="tr ro">codul care poate genera eroarea</span></td></tr>
+    <tr><td>except X:</td><td>reacts to exception <b>X only</b>
+      <span class="tr ru">реагирует <b>только</b> на исключение X</span>
+      <span class="tr ro">reacționează <b>doar</b> la excepția X</span></td></tr>
+    <tr><td>except:</td><td>catches <b>every</b> exception
+      <span class="tr ru">перехватывает <b>все</b> исключения</span>
+      <span class="tr ro">prinde <b>toate</b> excepțiile</span></td></tr>
+    <tr><td>as e</td><td>stores the exception to print / log its message
+      <span class="tr ru">сохраняет исключение, чтобы напечатать / залогировать его</span>
+      <span class="tr ro">salvează excepția pentru a o afișa / loga</span></td></tr>
+  </table>
+</div>
+
+<div class="sheet">
+  <h3><span class="dot" style="background:var(--red)"></span>else \u00b7 finally \u00b7 raise \u00b7 order</h3>
+  <div class="sub-h tr ru">else \u00b7 finally \u00b7 raise \u00b7 порядок</div>
+  <div class="sub-h tr ro">else \u00b7 finally \u00b7 raise \u00b7 ordinea</div>
+  <p class="lead"><b>else</b> runs only when try succeeded; <b>finally</b> always runs (great for cleanup); <b>raise</b> lets you throw an exception yourself.</p>
+  <p class="lead tr ru"><b>else</b> выполняется, только если try прошёл успешно; <b>finally</b> выполняется всегда (удобно для очистки); <b>raise</b> позволяет самому возбудить исключение.</p>
+  <p class="lead tr ro"><b>else</b> se execută doar dacă try a reușit; <b>finally</b> se execută întotdeauna (util pentru curățare); <b>raise</b> îți permite să generezi singur o excepție.</p>
+  <div class="codeblock">try:
+    v = name[index]
+except IndexError as e:
+    print('bad index')
+else:
+    print('Successfully find by index')    <span class="cm"># only on success</span>
+finally:
+    print('Connection to storage closed')  <span class="cm"># always</span></div>
+  <div class="note">\u26a0\ufe0f Order is fixed: <b>try \u2192 except \u2192 else \u2192 finally</b>. A try needs at least one <b>except</b> OR a <b>finally</b>. Use <b>raise ValueError('Data corruption detected!')</b> to throw on purpose.</div>
+  <div class="note tr ru">\u26a0\ufe0f Порядок строгий: <b>try \u2192 except \u2192 else \u2192 finally</b>. У try обязателен хотя бы один <b>except</b> ИЛИ <b>finally</b>. <b>raise ValueError('...')</b> возбуждает исключение намеренно.</div>
+  <div class="note tr ro">\u26a0\ufe0f Ordinea este fixă: <b>try \u2192 except \u2192 else \u2192 finally</b>. Un try are nevoie de cel puțin un <b>except</b> SAU un <b>finally</b>. <b>raise ValueError('...')</b> generează o excepție intenționat.</div>
+</div>
+
+<div class="sheet">
+  <h3><span class="dot" style="background:var(--gold)"></span>Idea Lab: Safe Data Loader</h3>
+  <div class="sub-h tr ru">Лаборатория идей: безопасный загрузчик</div>
+  <div class="sub-h tr ro">Laboratorul de idei: încărcător sigur</div>
+  <p class="lead">A mini-project that uses the whole toolkit: specific exceptions, a general safety net, and finally for cleanup that always runs.</p>
+  <p class="lead tr ru">Мини-проект, где нужен весь инструментарий: конкретные исключения, общая страховка и finally для очистки, которая выполняется всегда.</p>
+  <p class="lead tr ro">Un mini-proiect care folosește tot setul de unelte: excepții specifice, o plasă de siguranță generală și finally pentru curățarea care rulează mereu.</p>
+  <div class="codeblock">def process_data(file_name):
+    try:
+        if file_name == 'bad_file':
+            raise ValueError('Data corruption detected!')
+        if file_name == 'missing':
+            raise FileNotFoundError('File does not exist.')
+        print('Success: data processed.')
+    except FileNotFoundError as e:
+        print(f'System Error: {e}')
+    except ValueError as e:
+        print(f'Data Error: {e}')
+    except Exception as e:
+        print(f'Unexpected error: {e}')
+    finally:
+        print('Connection to storage closed')
+
+for f in ['data.txt', 'bad_file', 'missing']:
+    process_data(f)</div>
+  <div class="note">\ud83d\udca1 Specific exceptions first (<b>FileNotFoundError</b>, <b>ValueError</b>), a general <b>Exception</b> as a safety net, and <b>finally</b> for the cleanup that must always run.</div>
+  <div class="note tr ru">\ud83d\udca1 Сначала конкретные исключения (<b>FileNotFoundError</b>, <b>ValueError</b>), затем общий <b>Exception</b> как страховка, и <b>finally</b> для очистки, которая должна выполниться в любом случае.</div>
+  <div class="note tr ro">\ud83d\udca1 Mai întâi excepțiile specifice (<b>FileNotFoundError</b>, <b>ValueError</b>), apoi un <b>Exception</b> general ca plasă de siguranță, și <b>finally</b> pentru curățarea care trebuie să ruleze mereu.</div>
+</div>`;
+/* ====================== WRITE THE CODE ====================== */
+/* kind: 'write' (free multi-line, graded by required tokens) or 'indent' (re-indent the given code).
+   olympiad:true marks a bigger "build most of the program" task. */
+const WR = {
+1:[
+  {kind:'write', q:"This header is missing the symbol that ends every if. Write the WHOLE fixed snippet: an if that checks 8 > 0 and, indented under it, prints 'ERROR BLOCK OF CODE'.",
+   starter:"", need:["if 8 > 0:","print('error block of code')"],
+   sol:"if 8 > 0:\n    print('ERROR BLOCK OF CODE')",
+   e:"A missing ':' is a SyntaxError - every if / for / def header ends with a colon."},
+
+  {kind:'indent', q:"This code lost its spaces. Re-type it so the print sits INSIDE the if body.",
+   sol:"if i == 6:\n    print('hi')",
+   e:"The body of an if must be indented one level (4 spaces) under it."},
+
+  {kind:'write', q:"Wrap a risky division in a safety net: put print(8 / 0) inside a try, and in a bare except print 'handled'.",
+   starter:"", need:["try:","print(8 / 0)","except:","print('handled')"],
+   sol:"try:\n    print(8 / 0)\nexcept:\n    print('handled')",
+   e:"The try holds the risky code; a bare except catches whatever it raises."},
+
+  {kind:'indent', q:"Re-indent this try/except so each print is inside its own block.",
+   sol:"try:\n    print(int(x) / int(y))\nexcept:\n    print('You cannot divide by 0')",
+   e:"try(0) > its body(4) ; except(0) > its body(4)."},
+
+  {kind:'write', q:"The slides meant 'not equal'. Write the corrected two-line snippet: if 'Sasha' != 'S': then print 'different'.",
+   starter:"", need:["if 'sasha' != 's':","print('different')"],
+   sol:"if 'Sasha' != 'S':\n    print('different')",
+   e:"!= means 'not equal'; writing =! is invalid syntax."},
+
+  {kind:'indent', q:"Re-indent this loop so the print is inside the for.",
+   sol:"for guest in guests:\n    print(guest)",
+   e:"The for is at the left edge; its body is one level in."},
+
+  {kind:'write', q:"Read a number with input(), then in a try print 8 divided by that number as an int, and in an except for ZeroDivisionError print 'You cannot divide by 0'.",
+   starter:"", need:["input(","try:","8 / int(","except zerodivisionerror","print('you cannot divide by 0')"],
+   sol:"n = input('Divisor: ')\ntry:\n    print(8 / int(n))\nexcept ZeroDivisionError:\n    print('You cannot divide by 0')",
+   e:"Name the exception after except so only division by zero is handled."},
+
+  {kind:'indent', q:"Re-indent this checker so the if / else branches sit inside their header.",
+   sol:"if num > 0:\n    print('positive')\nelse:\n    print('not positive')",
+   e:"if and else are at the same level; each print is one level deeper."},
+
+  {kind:'write', q:"Convert user input to an int safely: in a try do n = int(input('Age: ')) and print n, and in an except for ValueError print 'Please type a number'.",
+   starter:"", need:["try:","int(input(","print(n)","except valueerror","print('please type a number')"],
+   sol:"try:\n    n = int(input('Age: '))\n    print(n)\nexcept ValueError:\n    print('Please type a number')",
+   e:"int('abc') raises ValueError - the except turns the crash into a friendly message."},
+
+  {kind:'indent', q:"Re-indent this three-line try/except (both prints belong to their blocks).",
+   sol:"try:\n    print(guests[5])\nexcept IndexError:\n    print('bad index')",
+   e:"try(0) > print(4) ; except(0) > print(4)."},
+
+  {kind:'write', q:"Write a full snippet that lists items with a for loop over guests = ['Masha', 'Olia'] and prints each guest.",
+   starter:"", need:["guests = ['masha', 'olia']","for","in guests","print("],
+   sol:"guests = ['Masha', 'Olia']\nfor guest in guests:\n    print(guest)",
+   e:"A clean loop over a list - no index needed, so no chance of an IndexError."},
+
+  {kind:'write', q:"Show that str * int is NOT an error: print 'ab' multiplied by 3, then (as a comment on the next line) note the result.",
+   starter:"", need:["print('ab' * 3)","#"],
+   sol:"print('ab' * 3)\n# ababab - multiplying a string by an int repeats it",
+   e:"'ab' * 3 -> 'ababab'. Only 'ab' + 3 would be a TypeError."},
+],
+2:[
+  {kind:'write', q:"Rebuild the divide snippet from the slide: read dividend and divisor with input(), then in a try print f'Result: {int(dividend) / int(divisor)}', and in an except for ZeroDivisionError print 'You cannot divide by 0'.",
+   starter:"", need:["dividend = input(","divisor = input(","try:","int(dividend) / int(divisor)","except zerodivisionerror","print('you cannot divide by 0')"],
+   sol:"dividend = input('Input dividend: ')\ndivisor = input('Input divisor: ')\n\ntry:\n    print(f'Result: {int(dividend) / int(divisor)}')\nexcept ZeroDivisionError:\n    print('You cannot divide by 0')",
+   e:"The named except catches division by zero without touching any other error."},
+
+  {kind:'write', q:"Capture the exception object: in an except for ValueError as e, print f'Data Error: {e}'. Put a risky int('hello') in the try above it.",
+   starter:"", need:["try:","int('hello')","except valueerror as e:","print(f'data error: {e}')"],
+   sol:"try:\n    n = int('hello')\nexcept ValueError as e:\n    print(f'Data Error: {e}')",
+   e:"as e stores the exception so you can print its real message."},
+
+  {kind:'indent', q:"Re-indent this two-except handler (each branch and its print).",
+   sol:"try:\n    risky()\nexcept ValueError as e:\n    print('bad value')\nexcept ZeroDivisionError as e:\n    print('no zero')",
+   e:"Several except clauses stack under the same try, each at level 0 with a body at level 1."},
+
+  {kind:'write', q:"Search a list safely: name = ['Galina', 'Marina', 'Sasha', 'Alexa']. Read an index with int(input(...)), print the name at that index inside a try, and catch IndexError to print f'You cannot get name by index: {index}'.",
+   starter:"name = ['Galina', 'Marina', 'Sasha', 'Alexa']\n", need:["try:","index = int(input(","print(f'name by index {index} is: {name[index]}')","except indexerror","print('you cannot get name by index"],
+   sol:"name = ['Galina', 'Marina', 'Sasha', 'Alexa']\ntry:\n    index = int(input('Get name by index: '))\n    print(f'Name by index {index} is: {name[index]}')\nexcept IndexError:\n    print('You cannot get name by index: {}'.format(index))",
+   e:"An out-of-range index raises IndexError; the except turns it into a clear message."},
+
+  {kind:'write', q:"Handle two different errors: in a try do result = int(input()) / int(input()); catch ValueError to print 'Numbers only', and catch ZeroDivisionError to print 'No zero'.",
+   starter:"", need:["try:","int(input(","/ int(input(","except valueerror","print('numbers only')","except zerodivisionerror","print('no zero')"],
+   sol:"try:\n    result = int(input('a: ')) / int(input('b: '))\n    print(result)\nexcept ValueError:\n    print('Numbers only')\nexcept ZeroDivisionError:\n    print('No zero')",
+   e:"Two named except clauses handle the two realistic failures separately."},
+
+  {kind:'indent', q:"Re-indent this loop-with-guard so the print is inside the try and the try inside the for.",
+   sol:"for x in data:\n    try:\n        print(10 / x)\n    except ZeroDivisionError:\n        print('skip zero')",
+   e:"Three levels: for(0) > try(4) > print(8), with except(4) > print(8)."},
+
+  {kind:'write', q:"Print a friendly message for a missing dictionary key: ages = {'Ana': 20}. In a try print ages['Bob']; catch KeyError as e and print f'No such person: {e}'.",
+   starter:"ages = {'Ana': 20}\n", need:["try:","print(ages['bob'])","except keyerror as e:","print(f'no such person: {e}')"],
+   sol:"ages = {'Ana': 20}\ntry:\n    print(ages['Bob'])\nexcept KeyError as e:\n    print(f'No such person: {e}')",
+   e:"Looking up a missing key raises KeyError; the message e is the key itself."},
+
+  {kind:'write', q:"Keep asking until the input is a valid number: use while True, a try that does n = int(input()) then break, and an except ValueError that prints 'Try again'.",
+   starter:"", need:["while true:","try:","int(input(","break","except valueerror","print('try again')"],
+   sol:"while True:\n    try:\n        n = int(input('Number: '))\n        break\n    except ValueError:\n        print('Try again')\n\nprint('Got', n)",
+   e:"A try/except inside a loop is the classic way to force valid input without a crash."},
+
+  {kind:'indent', q:"Re-indent this input loop (while > try > body, and the except with its print).",
+   sol:"while True:\n    try:\n        n = int(input('Number: '))\n        break\n    except ValueError:\n        print('Try again')",
+   e:"Four levels: while(0) > try(4) > its body(8), except(4) > print(8)."},
+
+  {kind:'write', q:"Multiply a string by a number to prove it is allowed, then in a try add a string and an int to show the TypeError, catching it with except TypeError as e and printing e.",
+   starter:"", need:["print('ab' * 3)","try:","'ab' + 3","except typeerror as e:","print(e)"],
+   sol:"print('ab' * 3)   # ababab, no error\ntry:\n    print('ab' + 3)\nexcept TypeError as e:\n    print(e)",
+   e:"str * int repeats the text; str + int is the TypeError the except reports."},
+],
+3:[
+  {kind:'write', olympiad:true, q:"OLYMPIAD (Unbreakable Calculator - slide re-build): read two numbers with float(input(...)). In a try compute their division; catch ValueError ('Numbers only!') and ZeroDivisionError ('You cannot divide by 0'); add an else that prints the result; add a finally that prints 'Operation finished'.",
+   starter:"", need:["try:","float(input(","except valueerror","except zerodivisionerror","print('you cannot divide by 0')","else:","print(","finally:","print('operation finished')"],
+   sol:"try:\n    a = float(input('First number: '))\n    b = float(input('Second number: '))\n    result = a / b\nexcept ValueError:\n    print('Numbers only!')\nexcept ZeroDivisionError:\n    print('You cannot divide by 0')\nelse:\n    print(f'Result: {result}')\nfinally:\n    print('Operation finished')",
+   e:"The whole try/except/else/finally toolkit: two specific errors, a success path, and a guaranteed finally."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (Safe Data Loader - slide re-build): write process_data(file_name). In a try: raise ValueError('Data corruption detected!') if file_name is 'bad_file', raise FileNotFoundError('File does not exist.') if it is 'missing', else print 'Success'. Handle FileNotFoundError, ValueError and a general Exception (each printing the error), and a finally that prints 'Connection to storage closed'.",
+   starter:"", need:["def process_data(file_name):","try:","if file_name == 'bad_file':","raise valueerror('data corruption detected!')","if file_name == 'missing':","raise filenotfounderror(","except filenotfounderror as e:","except valueerror as e:","except exception as e:","finally:","print('connection to storage closed')"],
+   sol:"def process_data(file_name):\n    try:\n        if file_name == 'bad_file':\n            raise ValueError('Data corruption detected!')\n        if file_name == 'missing':\n            raise FileNotFoundError('File does not exist.')\n        print('Success: data processed.')\n    except FileNotFoundError as e:\n        print(f'System Error: {e}')\n    except ValueError as e:\n        print(f'Data Error: {e}')\n    except Exception as e:\n        print(f'Unexpected error: {e}')\n    finally:\n        print('Connection to storage closed')",
+   e:"Specific exceptions first, a general Exception as a safety net, and finally for the cleanup that always runs."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (test the loader): after process_data exists, create files_to_test = ['data.txt', 'bad_file', 'missing'] and loop through it, calling process_data on each file f.",
+   starter:"# process_data(file_name) already exists\n", need:["files_to_test = ['data.txt', 'bad_file', 'missing']","for f in files_to_test:","process_data(f)"],
+   sol:"# process_data(file_name) already exists\nfiles_to_test = ['data.txt', 'bad_file', 'missing']\n\nfor f in files_to_test:\n    process_data(f)",
+   e:"One loop drives three scenarios: the good file, corrupt data (ValueError), and a missing file (FileNotFoundError)."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (raise a rule): write check_temperature(temperature). If temperature is below zero, raise ValueError('Temperature below zero!'). Otherwise print 'Temperature OK'. Then call it inside a try/except ValueError as e that prints e.",
+   starter:"", need:["def check_temperature(temperature):","if temperature < 0:","raise valueerror('temperature below zero!')","print('temperature ok')","try:","check_temperature(","except valueerror as e:","print(e)"],
+   sol:"def check_temperature(temperature):\n    if temperature < 0:\n        raise ValueError('Temperature below zero!')\n    print('Temperature OK')\n\ntry:\n    check_temperature(-5)\nexcept ValueError as e:\n    print(e)",
+   e:"raise lets YOU signal bad data; the caller's try/except turns it into a controlled message."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (search with else): name = ['Galina', 'Marina', 'Sasha', 'Alexa']. Read an index, in a try print the name at that index, catch IndexError to print a friendly message, and use an ELSE that prints 'Successfully find by index' only when it worked.",
+   starter:"name = ['Galina', 'Marina', 'Sasha', 'Alexa']\n", need:["try:","index = int(input(","name[index]","except indexerror","else:","print('successfully find by index')"],
+   sol:"name = ['Galina', 'Marina', 'Sasha', 'Alexa']\ntry:\n    index = int(input('Get name by index: '))\n    print(f'Name by index {index} is: {name[index]}')\nexcept IndexError:\n    print('You cannot get name by index: {}'.format(index))\nelse:\n    print('Successfully find by index')",
+   e:"else is the success path: it runs only when the try block raised no exception."},
+
+  {kind:'indent', q:"Re-indent this full try/except/else/finally (each block header at 0, each body at 1).",
+   sol:"try:\n    v = name[index]\nexcept IndexError as e:\n    print('bad index')\nelse:\n    print('Successfully find by index')\nfinally:\n    print('Connection to storage closed')",
+   e:"Order and levels are fixed: try, except, else, finally - headers at 0, bodies at 4 spaces."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (fix the logic bug): write average(nums) that returns the true mean. Use total = sum(nums) then return total / len(nums) (NOT / 2). Guard the empty list by returning 0.0. Then print average([4, 8, 15]).",
+   starter:"", need:["def average(nums):","if not nums:","return 0.0","total = sum(nums)","return total / len(nums)","print(average([4, 8, 15]))"],
+   sol:"def average(nums):\n    if not nums:\n        return 0.0\n    total = sum(nums)\n    return total / len(nums)\n\nprint(average([4, 8, 15]))",
+   e:"Dividing by len(nums), not 2, fixes the classic logic error - and the empty-list guard avoids a ZeroDivisionError."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (validated menu): use while True. In a try read choice = int(input('1-3: ')); if choice is 1, 2 or 3 print f'You picked {choice}' and break; otherwise raise ValueError('Out of range'). Catch ValueError as e and print e, then loop again.",
+   starter:"", need:["while true:","try:","choice = int(input(","if choice in (1, 2, 3):","break","else:","raise valueerror('out of range')","except valueerror as e:","print(e)"],
+   sol:"while True:\n    try:\n        choice = int(input('1-3: '))\n        if choice in (1, 2, 3):\n            print(f'You picked {choice}')\n            break\n        else:\n            raise ValueError('Out of range')\n    except ValueError as e:\n        print(e)",
+   e:"raise inside try + except in the same loop is a clean way to validate a menu choice."},
+
+  {kind:'indent', q:"Re-indent this validated input loop (while > try > if/else, and the except).",
+   sol:"while True:\n    try:\n        choice = int(input('1-3: '))\n        if choice in (1, 2, 3):\n            break\n        else:\n            raise ValueError('Out of range')\n    except ValueError as e:\n        print(e)",
+   e:"Deep nesting: while(0) > try(4) > if/else(8) > their bodies(12), except(4) > print(8)."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (safe file reader with finally): write read_file(name). In a try print f'Opening {name}' and, if name is 'missing', raise FileNotFoundError('not found'). Catch FileNotFoundError as e and print f'Error: {e}'. Add a finally that prints 'File handle closed'. Call it once with 'data.txt' and once with 'missing'.",
+   starter:"", need:["def read_file(name):","try:","raise filenotfounderror('not found')","except filenotfounderror as e:","print(f'error: {e}')","finally:","print('file handle closed')","read_file('data.txt')","read_file('missing')"],
+   sol:"def read_file(name):\n    try:\n        print(f'Opening {name}')\n        if name == 'missing':\n            raise FileNotFoundError('not found')\n        print('Read OK')\n    except FileNotFoundError as e:\n        print(f'Error: {e}')\n    finally:\n        print('File handle closed')\n\nread_file('data.txt')\nread_file('missing')",
+   e:"finally runs for BOTH calls - the successful one and the failing one - which is exactly what resource cleanup needs."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (multi-error dispatcher): write safe_op(a, b, op). In a try, if op is '/' return a / b, if op is 'idx' return a[b], else raise ValueError('bad op'). Catch ZeroDivisionError, IndexError and ValueError, each printing a clear message. Print safe_op(8, 0, '/').",
+   starter:"", need:["def safe_op(a, b, op):","try:","if op == '/':","return a / b","if op == 'idx':","return a[b]","raise valueerror('bad op')","except zerodivisionerror","except indexerror","except valueerror as e:","print(safe_op(8, 0, '/'))"],
+   sol:"def safe_op(a, b, op):\n    try:\n        if op == '/':\n            return a / b\n        if op == 'idx':\n            return a[b]\n        raise ValueError('bad op')\n    except ZeroDivisionError:\n        print('Cannot divide by zero')\n    except IndexError:\n        print('Index out of range')\n    except ValueError as e:\n        print(f'Value problem: {e}')\n\nprint(safe_op(8, 0, '/'))",
+   e:"One function, three named handlers: each realistic failure gets its own clear response."},
+
+  {kind:'indent', q:"Re-indent this raise-and-catch pair (function body, the if, its raise, and the calling try/except).",
+   sol:"def check(n):\n    if n < 0:\n        raise ValueError('negative')\n    return n\n\ntry:\n    check(-1)\nexcept ValueError as e:\n    print(e)",
+   e:"def(0) > if(4) > raise(8) > return(4); then try(0) > call(4), except(0) > print(4)."},
+
+  {kind:'write', olympiad:true, q:"OLYMPIAD (traceback-friendly loop): guests = ['Masha', 'Olia', 'Nikita']. Loop with for i in range(len(guests)) and, inside a try, print guests[i] - but read i safely so an off-by-one guests[i + 1] would be caught. Handle IndexError by printing 'skipped one'.",
+   starter:"guests = ['Masha', 'Olia', 'Nikita']\n", need:["for i in range(len(guests)):","try:","print(guests[i])","except indexerror","print('skipped one')"],
+   sol:"guests = ['Masha', 'Olia', 'Nikita']\nfor i in range(len(guests)):\n    try:\n        print(guests[i])\n    except IndexError:\n        print('skipped one')",
+   e:"guests[i] is the correct, off-by-one-free access; the try still guards against any stray IndexError."},
+],
+};
+
+/* ============================== ENGINE ============================== */
+let GLOBAL_LV = 1;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+const DECKS={};
+function shuf(n){const a=[...Array(n).keys()];shuffle(a);return a;}
+function drawRun(pool,key,runSize){
+  runSize=Math.min(runSize,pool.length);
+  let st=DECKS[key];
+  if(!st||st.n!==pool.length){st={n:pool.length,order:shuf(pool.length),cur:0,last:-1};DECKS[key]=st;}
+  if(st.cur+runSize>st.order.length){
+    st.order=shuf(pool.length);
+    if(pool.length>1&&st.order[0]===st.last){[st.order[0],st.order[1]]=[st.order[1],st.order[0]];}
+    st.cur=0;
+  }
+  const idx=st.order.slice(st.cur,st.cur+runSize);
+  st.cur+=runSize; st.last=idx[idx.length-1];
+  return idx.map(i=>pool[i]);
+}
+let CHEAT_LANG='en';
+function setCheatLang(code){
+  CHEAT_LANG=code;
+  document.body.setAttribute('data-cl', code);
+  ['en','ru','ro'].forEach(c=>{
+    const b=$('lb'+c.toUpperCase());
+    if(b) b.classList.toggle('on', c===code);
+  });
+}
+
+function go(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  $(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='cheat'){ $('cheatGrid').innerHTML = CHEAT_HTML; setCheatLang(CHEAT_LANG); }
+  if(id==='flash') initFlash(GLOBAL_LV);
+  if(id==='quiz') initQuiz(GLOBAL_LV);
+  if(id==='mini') initMini(GLOBAL_LV);
+  if(id==='adv') initAdv(GLOBAL_LV);
+  if(id==='wr') initWr(GLOBAL_LV);
+}
+
+/* global difficulty chips on home set the starting level everywhere */
+$('levelChips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b)return;
+  GLOBAL_LV=+b.dataset.lv;
+  $('levelChips').querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  b.classList.add('on');
+  syncChips('fcLevel',GLOBAL_LV); syncChips('qzLevel',GLOBAL_LV); syncChips('mtLevel',GLOBAL_LV); syncChips('avLevel',GLOBAL_LV); syncChips('wrLevel',GLOBAL_LV);
+});
+function syncChips(id,lv){
+  const box=$(id); if(!box)return;
+  box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.lv===lv));
+}
+
+/* -------- FLASHCARDS -------- */
+let fcDeck=[], fcIdx=0, fcLv=1;
+function initFlash(lv){ fcLv=lv; syncChips('fcLevel',lv); buildDeck(); }
+function buildDeck(){
+  fcDeck=FLASH.filter(c=>c.lv===fcLv);
+  fcIdx=0; renderCard();
+}
+$('fcLevel').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b)return;
+  fcLv=+b.dataset.lv; syncChips('fcLevel',fcLv); buildDeck();
+});
+function renderCard(){
+  const c=fcDeck[fcIdx]; if(!c)return;
+  $('flashCard').classList.remove('flip');
+  $('fcTerm').textContent=c.t;
+  $('fcDef').textContent=c.d;
+  const ex=$('fcEx');
+  if(c.ex){ex.style.display='block';ex.textContent=c.ex;} else {ex.style.display='none';}
+  const tag=$('fcTag');
+  tag.textContent = c.topic;
+  tag.className='lvtag l'+c.lv;
+  $('fcCount').textContent=(fcIdx+1)+' / '+fcDeck.length+' · '+c.topic;
+}
+function flip(){ $('flashCard').classList.toggle('flip'); }
+function nextCard(ev){ if(ev)ev.stopPropagation(); fcIdx=(fcIdx+1)%fcDeck.length; renderCard(); }
+function prevCard(ev){ if(ev)ev.stopPropagation(); fcIdx=(fcIdx-1+fcDeck.length)%fcDeck.length; renderCard(); }
+function speakCard(ev){
+  if(ev)ev.stopPropagation();
+  const c=fcDeck[fcIdx]; if(!c||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const term=c.t.replace(/[()]/g,'').replace(/\//g,' or ');
+  const u=new SpeechSynthesisUtterance(term);
+  u.lang='en-GB'; u.rate=0.9;
+  const v=speechSynthesis.getVoices().find(v=>/en-GB/i.test(v.lang));
+  if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=()=>{}; }
+document.addEventListener('keydown',e=>{
+  if(!$('flash').classList.contains('active'))return;
+  if(e.key==='ArrowRight')nextCard();
+  else if(e.key==='ArrowLeft')prevCard();
+  else if(e.key===' '){e.preventDefault();flip();}
+});
+
+/* -------- QUIZ -------- */
+let qzList=[], qzIdx=0, qzScore=0, qzLv=1, qzLocked=false, qzLog=[];
+function initQuiz(lv){ qzLv=lv; syncChips('qzLevel',lv); startQuiz(); }
+$('qzLevel').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b)return;
+  qzLv=+b.dataset.lv; syncChips('qzLevel',qzLv); startQuiz();
+});
+function startQuiz(){ const pool=QUIZ[qzLv]; qzList=drawRun(pool,'qz'+qzLv,Math.max(5,Math.floor(pool.length/2))); qzIdx=0; qzScore=0; qzLog=[]; renderQuiz(); }
+function renderQuiz(){
+  qzLocked=false;
+  const q=qzList[qzIdx];
+  $('qzBar').style.width=((qzIdx)/qzList.length*100)+'%';
+  const opts=q.o.map((o,i)=>`<div class="opt mono-opt" data-i="${i}"><span class="k">${'ABCD'[i]}</span><span>${esc(o)}</span></div>`).join('');
+  $('qzBody').innerHTML=`
+    <div class="q-card">
+      <div class="q-meta"><span class="qtype">Multiple choice</span><span>Question ${qzIdx+1} / ${qzList.length}</span></div>
+      <div class="q-text">${q.q}</div>
+      <div class="opts" id="qzOpts">${opts}</div>
+      <div class="explain" id="qzExp"></div>
+      <div class="q-foot"><span class="counter">Score: ${qzScore}</span><button class="rbtn" id="qzNext" style="display:none" onclick="quizNext()">Next →</button></div>
+    </div>`;
+  $('qzOpts').querySelectorAll('.opt').forEach(o=>o.addEventListener('click',()=>answerQuiz(+o.dataset.i)));
+}
+function answerQuiz(i){
+  if(qzLocked)return; qzLocked=true;
+  const q=qzList[qzIdx];
+  const opts=$('qzOpts').querySelectorAll('.opt');
+  opts.forEach((o,idx)=>{ if(idx===q.a)o.classList.add('correct'); });
+  if(i===q.a){qzScore++;} else {opts[i].classList.add('wrong');}
+  qzLog.push({q:q.q, ok:i===q.a, ans:q.o[q.a]});
+  const exp=$('qzExp'); exp.innerHTML='💡 '+q.e; exp.classList.add('show');
+  $('qzNext').style.display='inline-block';
+  $('qzNext').textContent = (qzIdx===qzList.length-1)?'See result →':'Next →';
+}
+function quizNext(){
+  if(qzIdx<qzList.length-1){qzIdx++;renderQuiz();}
+  else{ quizResult(); }
+}
+function quizResult(){
+  $('qzBar').style.width='100%';
+  const pct=Math.round(qzScore/qzList.length*100);
+  const msg = pct>=80?'Excellent — exam-ready! 🎯':pct>=50?'Good progress — review the misses.':'Keep practising — try the Cheat Sheet first.';
+  $('qzBody').innerHTML=`<div class="q-card result">
+    <div class="big">${qzScore}/${qzList.length}</div>
+    <div class="msg">${msg} (${pct}%)</div>
+    <button class="rbtn teal" onclick="startQuiz()">↻ Retry level</button>
+    <button class="rbtn ghost" onclick="go('home')" style="margin-left:8px">Home</button>
+    ${reviewHTML(qzLog,false)}
+  </div>`;
+}
+
+/* -------- MINI TEST -------- */
+let mtSet=[], mtIdx=0, mtScore=0, mtLv=1, mtLocked=false, mtTotal=0, mtLog=[];
+function initMini(lv){ mtLv=lv; syncChips('mtLevel',lv); startMini(); }
+$('mtLevel').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b)return;
+  mtLv=+b.dataset.lv; syncChips('mtLevel',mtLv); startMini();
+});
+function startMini(){
+  const pool=MINI[mtLv].items;
+  mtSet=drawRun(pool,'mt'+mtLv,Math.max(5,Math.floor(pool.length/2)));
+  mtIdx=0; mtScore=0; mtTotal=mtSet.length; mtLog=[];
+  $('mtNote').textContent=MINI[mtLv].note;
+  renderMini();
+}
+function normAns(s){return String(s).trim().toLowerCase().replace(/\s+/g,'').replace(/['"]/g,'');}
+function renderMini(){
+  mtLocked=false;
+  const it=mtSet[mtIdx];
+  $('mtBar').style.width=((mtIdx)/mtTotal*100)+'%';
+  if(it.type==='match') return renderMatch(it);
+  const isCode=it.type==='code';
+  const isReview=it.review;
+  const label=isCode?'Complete the code':isReview?'Review · type the answer':'Type the answer';
+  const cls=isCode?'code':isReview?'review':'fill';
+  let codeBlock='';
+  if(it.code){ codeBlock=`<div class="codeblock">${esc(it.code).replace('▢','<span style="color:var(--gold);font-weight:700">▢</span>')}</div>`; }
+  const hint = it.hint?`<div class="hintline">✏️ Type the missing part · hint: ${esc(it.hint)}</div>`:`<div class="hintline">✏️ Type your answer</div>`;
+  $('mtBody').innerHTML=`
+    <div class="q-card">
+      <div class="q-meta"><span class="qtype ${cls}">${label}</span><span>Item ${mtIdx+1} / ${mtTotal}</span></div>
+      <div class="q-text">${it.q}</div>
+      ${codeBlock}
+      <input class="ans-input" id="mtIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="answer…">
+      ${hint}
+      <div class="explain" id="mtExp"></div>
+      <div class="q-foot">
+        <span class="counter">Score: ${mtScore}</span>
+        <span>
+          <button class="rbtn ghost" id="mtCheck">Check</button>
+          <button class="rbtn red" id="mtNext" style="display:none" onclick="miniNext()">Next →</button>
+        </span>
+      </div>
+    </div>`;
+  const inp=$('mtIn');
+  $('mtCheck').addEventListener('click',checkMini);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();checkMini();} });
+  inp.focus();
+}
+function checkMini(){
+  if(mtLocked)return;
+  const inp=$('mtIn'); const val=inp.value;
+  if(!val.trim())return;
+  mtLocked=true;
+  const it=mtSet[mtIdx];
+  const ok=it.answers.map(normAns).includes(normAns(val));
+  inp.classList.add(ok?'ok':'no'); inp.disabled=true;
+  if(ok)mtScore++;
+  mtLog.push({q:it.q, ok:ok, ans:it.answers[0]});
+  const exp=$('mtExp');
+  exp.innerHTML=(ok?'✅ Correct! ':'❌ Correct answer: <span class="inline">'+esc(it.answers[0])+'</span><br>')+'💡 '+it.e;
+  exp.classList.add('show');
+  $('mtCheck').style.display='none';
+  $('mtNext').style.display='inline-block';
+  $('mtNext').textContent=(mtIdx===mtTotal-1)?'See result →':'Next →';
+}
+/* MATCH / MERGE */
+let mtMatchSel=null, mtMatchDone=0, mtMatchTotal=0;
+function renderMatch(it){
+  const terms=it.pairs.map((p,i)=>({txt:p[0],id:i}));
+  const descs=it.pairs.map((p,i)=>({txt:p[1],id:i}));
+  shuffle(terms); shuffle(descs);
+  mtMatchSel=null; mtMatchDone=0; mtMatchTotal=it.pairs.length;
+  const left=terms.map(t=>`<div class="mitem term" data-side="L" data-id="${t.id}">${esc(t.txt)}</div>`).join('');
+  const right=descs.map(d=>`<div class="mitem" data-side="R" data-id="${d.id}">${esc(d.txt)}</div>`).join('');
+  $('mtBody').innerHTML=`
+    <div class="q-card">
+      <div class="q-meta"><span class="qtype match">Match · merge</span><span>Item ${mtIdx+1} / ${mtTotal}</span></div>
+      <div class="q-text">${it.q}</div>
+      <div class="match-grid">
+        <div class="match-col"><h4>Term</h4>${left}</div>
+        <div class="match-col"><h4>Description</h4>${right}</div>
+      </div>
+      <div class="explain" id="mtExp"></div>
+      <div class="q-foot"><span class="counter" id="mtMc">0 / ${mtMatchTotal} matched</span><button class="rbtn red" id="mtNext" style="display:none" onclick="miniNext()">Next →</button></div>
+    </div>`;
+  $('mtBody').querySelectorAll('.mitem').forEach(el=>el.addEventListener('click',()=>pickMatch(el,it)));
+}
+function pickMatch(el,it){
+  if(el.classList.contains('done'))return;
+  if(!mtMatchSel){ mtMatchSel=el; el.classList.add('sel'); return; }
+  if(mtMatchSel===el){ el.classList.remove('sel'); mtMatchSel=null; return; }
+  if(mtMatchSel.dataset.side===el.dataset.side){ // switch selection on same side
+    mtMatchSel.classList.remove('sel'); mtMatchSel=el; el.classList.add('sel'); return;
+  }
+  // one L + one R
+  if(mtMatchSel.dataset.id===el.dataset.id){
+    mtMatchSel.classList.remove('sel'); mtMatchSel.classList.add('done'); el.classList.add('done');
+    mtMatchSel=null; mtMatchDone++;
+    $('mtMc').textContent=mtMatchDone+' / '+mtMatchTotal+' matched';
+    if(mtMatchDone===mtMatchTotal){
+      mtScore++;
+      mtLog.push({q:it.q, ok:true, ans:'all pairs matched'});
+      const exp=$('mtExp'); exp.innerHTML='✅ All matched! '+it.e; exp.classList.add('show');
+      $('mtNext').style.display='inline-block';
+      $('mtNext').textContent=(mtIdx===mtTotal-1)?'See result →':'Next →';
+    }
+  } else {
+    const a=mtMatchSel,b=el;
+    a.classList.remove('sel');
+    a.classList.add('wrong'); b.classList.add('wrong');
+    setTimeout(()=>{a.classList.remove('wrong');b.classList.remove('wrong');},520);
+    mtMatchSel=null;
+  }
+}
+function miniNext(){
+  if(mtIdx<mtTotal-1){mtIdx++;renderMini();}
+  else miniResult();
+}
+function miniResult(){
+  $('mtBar').style.width='100%';
+  const pct=Math.round(mtScore/mtTotal*100);
+  const msg=pct>=80?'Ready for the new lesson! 🚀':pct>=50?'Almost there — quick review needed.':'Revisit the previous lesson before moving on.';
+  $('mtBody').innerHTML=`<div class="q-card result">
+    <div class="big">${mtScore}/${mtTotal}</div>
+    <div class="msg">${msg} (${pct}%)</div>
+    <button class="rbtn red" onclick="startMini()">↻ Retry</button>
+    <button class="rbtn ghost" onclick="go('home')" style="margin-left:8px">Home</button>
+    ${reviewHTML(mtLog,false)}
+  </div>`;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+
+/* end-of-run answer review: every question, your result, and the correct answer */
+function reviewHTML(log, withPre){
+  if(!log.length) return '';
+  const rows=log.map((r,i)=>`<div class="rev-item ${r.ok?'ok':'no'}">
+    <div class="rev-q">${r.ok?'\u2705':'\u274c'} ${i+1}. ${r.q}</div>
+    ${withPre?'<pre>'+esc(r.sol)+'</pre>':'<div class="rev-a"><b>Correct answer:</b> '+r.ans+'</div>'}
+  </div>`).join('');
+  return `<div class="review-wrap"><h4>\ud83d\udccb Answer review</h4>${rows}</div>`;
+}
+
+/* ====================== ADVENTURE — pixel battle ====================== */
+function pixelSprite(map,pal){
+  const h=map.length,w=map[0].length;let r='';
+  for(let y=0;y<h;y++){const row=map[y];for(let x=0;x<w;x++){const c=pal[row[x]];if(c)r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;}}
+  return `<svg class="pix" viewBox="0 0 ${w} ${h}">${r}</svg>`;
+}
+const HERO_MAP=[
+"....oooo....","..ooHHHHoo..",".oHHHHHHHHo.",".oHVVVVVVHo.",
+".oHVvvVVVHo.",".oHVVVVVVHo.",".oHHHHHHHHo.","..oWWWWWWo..",
+".oWWBWWBWWo.",".oWWWWWWWWo.",".oWSWWWWSWo.",".oWWWWWWWWo.",
+"..oWo..oWo..","..oo....oo.."];
+const HERO_PAL={o:'#161634',H:'#f4f4fb',V:'#22235C',v:'#4fd6e0',W:'#ffffff',S:'#cfd0e6',B:'#1927A1'};
+const ENEMY_MAP=[
+"o..........o",".oo......oo.","..RRRRRRRR..",".RRRRRRRRRR.",
+".RWWRRRRWWR.",".RWPRRRRPWR.",".RRRRRRRRRR.",".RRRMMMMRRR.",
+".RRRRRRRRRR.","..R.R..R.R..","..o.o..o.o.."];
+const ENEMY_PAL={o:'#5a0016',R:'#E4003D',W:'#ffffff',P:'#161634',M:'#2a0a12'};
+
+const HERO_LIVES={1:5,2:4,3:3}, ENEMY_HP={1:5,2:6,3:7};
+let advLv=1, advLives=5, advLivesMax=5, advEnemyHP=6, advEnemyMax=6, advPool=[], advList=[], advLi=0, advLast=null, advLocked=false;
+
+function initAdv(lv){ advLv=lv; syncChips('avLevel',lv); startBattle(); }
+$('avLevel').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;advLv=+b.dataset.lv;syncChips('avLevel',advLv);startBattle();});
+
+function startBattle(){
+  advLivesMax=HERO_LIVES[advLv]; advLives=advLivesMax;
+  advEnemyMax=ENEMY_HP[advLv]; advEnemyHP=advEnemyMax;
+  advPool=QUIZ[advLv]; advList=advPool.slice(); shuffle(advList); advLi=0; advLast=null;
+  $('advArena').classList.remove('hidden');
+  $('advHeroSprite').className='sprite'; $('advEnemySprite').className='sprite';
+  $('advHeroSprite').innerHTML=pixelSprite(HERO_MAP,HERO_PAL);
+  $('advEnemySprite').innerHTML=pixelSprite(ENEMY_MAP,ENEMY_PAL);
+  renderHearts(); updateEnemyHP(); advRenderQ();
+}
+function renderHearts(){
+  let s='';for(let i=0;i<advLivesMax;i++){s+=`<span class="${i<advLives?'':'lost'}">❤️</span>`;}
+  $('advHearts').innerHTML=s;
+}
+function updateEnemyHP(){ $('advEnemyHP').style.width=Math.max(0,advEnemyHP/advEnemyMax*100)+'%'; }
+function advRenderQ(){
+  advLocked=false;
+  if(advLi>=advList.length){
+    advList=advPool.slice(); shuffle(advList);
+    if(advList.length>1 && advList[0]===advLast){ [advList[0],advList[1]]=[advList[1],advList[0]]; }
+    advLi=0;
+  }
+  const q=advList[advLi]; advLast=q;
+  const opts=q.o.map((o,i)=>`<div class="opt mono-opt" data-i="${i}"><span class="k">${'ABCD'[i]}</span><span>${esc(o)}</span></div>`).join('');
+  $('advQ').innerHTML=`<div class="q-card">
+    <div class="q-meta"><span class="qtype">⚔️ Answer to attack!</span><span>❤️ ${advLives}/${advLivesMax} · 👾 ${advEnemyHP}/${advEnemyMax}</span></div>
+    <div class="q-text">${q.q}</div>
+    <div class="opts" id="advOpts">${opts}</div>
+  </div>`;
+  $('advOpts').querySelectorAll('.opt').forEach(o=>o.addEventListener('click',()=>advAnswer(+o.dataset.i)));
+}
+function advAnswer(i){
+  if(advLocked)return; advLocked=true;
+  const q=advList[advLi];
+  const opts=[...$('advOpts').children];
+  opts.forEach(o=>o.style.pointerEvents='none');
+  if(i===q.a){ opts[i].classList.add('correct'); heroAttack(); }
+  else { opts[i].classList.add('wrong'); opts[q.a].classList.add('correct'); enemyAttack(); }
+}
+function heroAttack(){
+  const hero=$('advHeroSprite'),enemy=$('advEnemySprite');
+  hero.classList.add('lunge-r');
+  setTimeout(()=>{
+    enemy.classList.add('hit'); spawnFx('enemy','-1','dmg');
+    advEnemyHP=Math.max(0,advEnemyHP-1); updateEnemyHP();
+    setTimeout(()=>{hero.classList.remove('lunge-r');enemy.classList.remove('hit');
+      if(advEnemyHP<=0) advEnd(true); else { advLi++; advRenderQ(); }
+    },430);
+  },170);
+}
+function enemyAttack(){
+  const hero=$('advHeroSprite'),enemy=$('advEnemySprite');
+  enemy.classList.add('lunge-l');
+  setTimeout(()=>{
+    hero.classList.add('hit'); spawnFx('hero','💔','heart');
+    advLives=Math.max(0,advLives-1); renderHearts();
+    setTimeout(()=>{enemy.classList.remove('lunge-l');hero.classList.remove('hit');
+      if(advLives<=0) advEnd(false); else { advLi++; advRenderQ(); }
+    },430);
+  },170);
+}
+function spawnFx(side,text,cls){
+  const fx=$('advFx'); const d=document.createElement('div');
+  d.className='float '+cls; d.textContent=text; d.style.top='24%';
+  d.style[side==='enemy'?'right':'left']='20%';
+  fx.appendChild(d); setTimeout(()=>d.remove(),900);
+}
+function advEnd(win){
+  $('advArena').classList.add('hidden');
+  $('advQ').innerHTML=`<div class="q-card result">
+    <div style="font-size:54px">${win?'🏆':'💥'}</div>
+    <div class="big">${win?'VICTORY!':'GAME OVER'}</div>
+    <div class="msg">${win?'You defeated the Bug — knowledge wins! 🚀':'The Bug got you this time. Review the Cheat Sheet and try again!'}</div>
+    <button class="rbtn teal" onclick="startBattle()">↻ Fight again</button>
+    <button class="rbtn ghost" onclick="go('home')" style="margin-left:8px">Home</button>
+  </div>`;
+}
+/* keyboard 1-4 / A-D to answer during a battle */
+document.addEventListener('keydown',e=>{
+  if(!$('adv').classList.contains('active'))return;
+  const map={'1':0,'2':1,'3':2,'4':3,'a':0,'b':1,'c':2,'d':3};
+  const k=e.key.toLowerCase();
+  if(k in map){ const opts=$('advOpts'); if(opts&&opts.children[map[k]]) opts.children[map[k]].click(); }
+});
+
+
+/* ====================== WRITE THE CODE — engine ====================== */
+let wrSet=[], wrIdx=0, wrScore=0, wrLv=1, wrLocked=false, wrTotal=0, wrLog=[];
+const WR_NOTE={
+  1:"Basic \u00b7 fix the missing colon, re-indent broken code, and write your first try/except. Different items each replay.",
+  2:"Core \u00b7 catch specific exceptions, use 'except ... as e', and force valid input with a try/except loop.",
+  3:"Pro \u00b7 Olympiad builds: the unbreakable calculator, the Safe Data Loader, raise, and full try/except/else/finally."
+};
+function initWr(lv){ wrLv=lv; syncChips('wrLevel',lv); startWr(); }
+$('wrLevel').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b)return;
+  wrLv=+b.dataset.lv; syncChips('wrLevel',wrLv); startWr();
+});
+function startWr(){
+  const pool=WR[wrLv];
+  wrSet=drawRun(pool,'wr'+wrLv,Math.max(5,Math.floor(pool.length/2)));
+  wrIdx=0; wrScore=0; wrTotal=wrSet.length; wrLog=[];
+  $('wrNote').textContent=WR_NOTE[wrLv];
+  renderWr();
+}
+/* normalise a line of code for comparison: lower-case, unify quotes,
+   collapse whitespace, strip spaces around symbols */
+function soft(s){
+  return String(s).toLowerCase().replace(/['"]/g,'"')
+    .replace(/\s+/g,' ')
+    .replace(/\s*([()\[\]:,%*/+\-=<>!.])\s*/g,'$1')
+    .trim();
+}
+/* split code into non-blank lines with indent width + trimmed text */
+function codeLines(code){
+  return String(code).replace(/\t/g,'    ').replace(/\r/g,'').split('\n')
+    .map(l=>({indent:l.match(/^ */)[0].length, text:l.trim()}))
+    .filter(o=>o.text.length>0);
+}
+/* convert raw indent widths into 0,1,2,... levels using the smallest step found */
+function indentLevels(ls){
+  const widths=ls.map(o=>o.indent).filter(n=>n>0);
+  const unit=widths.length?Math.min.apply(null,widths):4;
+  return ls.map(o=>Math.round(o.indent/unit));
+}
+function indentOk(answer, solution){
+  const A=codeLines(answer), S=codeLines(solution);
+  if(A.length!==S.length) return false;
+  for(let i=0;i<S.length;i++){ if(soft(A[i].text)!==soft(S[i].text)) return false; }
+  const la=indentLevels(A), ls=indentLevels(S);
+  for(let i=0;i<ls.length;i++){ if(la[i]!==ls[i]) return false; }
+  return true;
+}
+/* free-write grading: every required token must appear (whitespace-tolerant) */
+function writeOk(answer, it){
+  const a=soft(answer);
+  if(it.need && !it.need.every(t=>a.includes(soft(t)))) return false;
+  if(it.avoid && it.avoid.some(t=>a.includes(soft(t)))) return false;
+  return true;
+}
+function flatten(code){
+  return String(code).replace(/\r/g,'').split('\n').map(l=>l.trim()).join('\n');
+}
+function renderWr(){
+  wrLocked=false;
+  const it=wrSet[wrIdx];
+  const isIndent=it.kind==='indent';
+  const isOlymp=!!it.olympiad;
+  const label=isIndent?'Fix the indentation':isOlymp?'Olympiad \u00b7 write the code':'Write the code';
+  const cls=isIndent?'indent':isOlymp?'olymp':'write';
+  // starting text in the editor
+  let start = isIndent ? flatten(it.sol) : (it.starter||"");
+  const flatNote = isIndent
+    ? `<div class="wr-hint">&#9999;&#65039; The code below has no indentation. Re-type it in the editor with the correct spaces so the loop body is inside the loop.</div>`
+    : `<div class="wr-hint">&#9999;&#65039; Write a full, multi-line answer in the editor. Use the Tab key to indent.</div>`;
+  $('wrBar').style.width=((wrIdx)/wrTotal*100)+'%';
+  $('wrBody').innerHTML=`
+    <div class="q-card">
+      <div class="q-meta"><span class="qtype ${cls}">${label}</span><span>Task ${wrIdx+1} / ${wrTotal}</span></div>
+      <div class="wr-prompt">${esc(it.q)}</div>
+      ${flatNote}
+      <textarea class="code-area" id="wrIn" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="# type your Python here">${esc(start)}</textarea>
+      <div class="sol-block" id="wrSol">
+        <div class="sol-head">&#9989; Model solution</div>
+        <pre>${esc(it.sol)}</pre>
+      </div>
+      <div class="explain" id="wrExp"></div>
+      <div class="q-foot">
+        <span class="counter">Score: ${wrScore}</span>
+        <span>
+          <button class="rbtn ghost" id="wrReset">&#8634; Reset</button>
+          <button class="rbtn teal" id="wrCheck">Check</button>
+          <button class="rbtn" id="wrNext" style="display:none" onclick="wrNext()">Next &rarr;</button>
+        </span>
+      </div>
+    </div>`;
+  const ta=$('wrIn');
+  // Tab inserts 4 spaces instead of leaving the editor
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Tab'){
+      e.preventDefault();
+      const s=ta.selectionStart, en=ta.selectionEnd;
+      ta.value=ta.value.slice(0,s)+'    '+ta.value.slice(en);
+      ta.selectionStart=ta.selectionEnd=s+4;
+    }
+  });
+  $('wrCheck').addEventListener('click',checkWr);
+  $('wrReset').addEventListener('click',()=>{ if(wrLocked)return; ta.value=start; ta.focus(); });
+  ta.focus();
+}
+function checkWr(){
+  if(wrLocked)return;
+  const ta=$('wrIn'); const val=ta.value;
+  if(!val.trim())return;
+  wrLocked=true;
+  const it=wrSet[wrIdx];
+  const ok=it.kind==='indent'?indentOk(val,it.sol):writeOk(val,it);
+  ta.classList.add(ok?'ok':'no'); ta.disabled=true;
+  if(ok)wrScore++;
+  wrLog.push({q:it.q, ok:ok, sol:it.sol});
+  $('wrSol').classList.add('show');
+  const exp=$('wrExp');
+  exp.innerHTML=(ok?'&#9989; Nicely done \u2014 your code has the key parts! ':'&#10060; Not quite \u2014 compare with the model solution below. ')+'&#128161; '+it.e;
+  exp.classList.add('show');
+  $('wrCheck').style.display='none';
+  $('wrReset').style.display='none';
+  $('wrNext').style.display='inline-block';
+  $('wrNext').textContent=(wrIdx===wrTotal-1)?'See result \u2192':'Next \u2192';
+}
+function wrNext(){
+  if(wrIdx<wrTotal-1){wrIdx++;renderWr();}
+  else wrResult();
+}
+function wrResult(){
+  $('wrBar').style.width='100%';
+  const pct=Math.round(wrScore/wrTotal*100);
+  const msg=pct>=80?'Strong coding \u2014 you can build loops from scratch! \u{1F680}':pct>=50?'Good \u2014 review the model solutions you missed.':'Keep building \u2014 study the Cheat Sheet, then retry.';
+  $('wrBody').innerHTML=`<div class="q-card result">
+    <div class="big">${wrScore}/${wrTotal}</div>
+    <div class="msg">${msg} (${pct}%)</div>
+    <button class="rbtn teal" onclick="startWr()">&#8634; Retry level</button>
+    <button class="rbtn ghost" onclick="go('home')" style="margin-left:8px">Home</button>
+    ${reviewHTML(wrLog,true)}
+  </div>`;
+}
+
+/* expose handlers used inline */
+window.go=go; window.flip=flip; window.nextCard=nextCard; window.prevCard=prevCard; window.speakCard=speakCard;
+window.quizNext=quizNext; window.startQuiz=startQuiz; window.miniNext=miniNext; window.startMini=startMini;
+window.startBattle=startBattle; window.advAnswer=advAnswer;
+window.initWr=initWr; window.startWr=startWr; window.wrNext=wrNext;
+</script>
+</body>
+</html>
